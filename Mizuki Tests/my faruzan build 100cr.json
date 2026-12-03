@@ -1,0 +1,981 @@
+{
+  "schema_version": "1.1",
+  "app": "Yumemizuki Mizuki's Rotation Damage Calculator",
+  "exported_at": "2026-11-25T17:51:59",
+  "simulation_name": "",
+  "party": [
+    {
+      "slot": 1,
+      "character": "Mizuki",
+      "level": 90,
+      "constellation": 2,
+      "weapon": "Sacrificial Fragments",
+      "refinement": 5,
+      "talents": "1/10/6",
+      "substat_standard": "Manual",
+      "crit_value_mode": false,
+      "crit_rate_locked": true,
+      "artifact_set": "2p/2p EM",
+      "pieces": {
+        "Flower": {
+          "main_stat": "Flat HP",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Damage%",
+              "value": "13.2"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "13.2"
+            },
+            {
+              "stat": "Flat ATK",
+              "value": "18"
+            },
+            {
+              "stat": "EM",
+              "value": "21"
+            }
+          ]
+        },
+        "Feather": {
+          "main_stat": "Flat ATK",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "EM",
+              "value": "23"
+            },
+            {
+              "stat": "ATK%",
+              "value": "5.8"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "19.4"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "12.4"
+            }
+          ]
+        },
+        "Sands": {
+          "main_stat": "EM",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Rate%",
+              "value": "13.2"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "13.2"
+            },
+            {
+              "stat": "HP%",
+              "value": "10.5"
+            },
+            {
+              "stat": "ATK%",
+              "value": "4.7"
+            }
+          ]
+        },
+        "Goblet": {
+          "main_stat": "EM",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Damage%",
+              "value": "34.2"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "23"
+            },
+            {
+              "stat": "Flat HP",
+              "value": "448"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "3.9"
+            }
+          ]
+        },
+        "Circlet": {
+          "main_stat": "Crit Damage%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "HP%",
+              "value": "4.1"
+            },
+            {
+              "stat": "EM",
+              "value": "47"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "14.8"
+            },
+            {
+              "stat": "Flat HP",
+              "value": "209"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slot": 2,
+      "character": "Aether",
+      "level": 90,
+      "constellation": 4,
+      "weapon": "Exaiphanes Blade",
+      "refinement": 3,
+      "talents": "10/2/13",
+      "substat_standard": "Manual",
+      "crit_value_mode": false,
+      "crit_rate_locked": true,
+      "artifact_set": "2p/2p ATK",
+      "pieces": {
+        "Flower": {
+          "main_stat": "Flat HP",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Flat DEF",
+              "value": "16"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "29.5"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "9.3"
+            },
+            {
+              "stat": "ER%",
+              "value": "4.5"
+            }
+          ]
+        },
+        "Feather": {
+          "main_stat": "Flat ATK",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Rate%",
+              "value": "10.5"
+            },
+            {
+              "stat": "ATK%",
+              "value": "13.4"
+            },
+            {
+              "stat": "ER%",
+              "value": "4.5"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "14.8"
+            }
+          ]
+        },
+        "Sands": {
+          "main_stat": "ATK%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Rate%",
+              "value": "3.9"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "23"
+            },
+            {
+              "stat": "Flat HP",
+              "value": "299"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "37.3"
+            }
+          ]
+        },
+        "Goblet": {
+          "main_stat": "ATK%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Damage%",
+              "value": "21"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "3.5"
+            },
+            {
+              "stat": "ER%",
+              "value": "5.8"
+            },
+            {
+              "stat": "EM",
+              "value": "70"
+            }
+          ]
+        },
+        "Circlet": {
+          "main_stat": "Crit Damage%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "ATK%",
+              "value": "9.9"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "10.5"
+            },
+            {
+              "stat": "Flat HP",
+              "value": "269"
+            },
+            {
+              "stat": "DEF%",
+              "value": "13.9"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slot": 3,
+      "character": "Odette",
+      "level": 90,
+      "constellation": 0,
+      "weapon": "Silver Light",
+      "refinement": 5,
+      "talents": "1/10/10",
+      "substat_standard": "Manual",
+      "crit_value_mode": false,
+      "crit_rate_locked": true,
+      "artifact_set": "Heart Of The Furnace",
+      "pieces": {
+        "Flower": {
+          "main_stat": "Flat HP",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "ER%",
+              "value": "5.8"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "7"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "28.8"
+            },
+            {
+              "stat": "Flat ATK",
+              "value": "19"
+            }
+          ]
+        },
+        "Feather": {
+          "main_stat": "Flat ATK",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Rate%",
+              "value": "9.3"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "21"
+            },
+            {
+              "stat": "ER%",
+              "value": "5.8"
+            },
+            {
+              "stat": "EM",
+              "value": "16"
+            }
+          ]
+        },
+        "Sands": {
+          "main_stat": "ATK%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Rate%",
+              "value": "18.3"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "7.8"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "21"
+            },
+            {
+              "stat": "HP%",
+              "value": "5.8"
+            }
+          ]
+        },
+        "Goblet": {
+          "main_stat": "ATK%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Flat HP",
+              "value": "299"
+            },
+            {
+              "stat": "EM",
+              "value": "61"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "21.8"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "6.2"
+            }
+          ]
+        },
+        "Circlet": {
+          "main_stat": "Crit Rate%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "ATK%",
+              "value": "16.3"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "14"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "39"
+            },
+            {
+              "stat": "EM",
+              "value": "19"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "slot": 4,
+      "character": "Faruzan",
+      "level": 90,
+      "constellation": 6,
+      "weapon": "Favonius Warbow",
+      "refinement": 5,
+      "talents": "1/12/12",
+      "substat_standard": "Manual",
+      "crit_value_mode": false,
+      "crit_rate_locked": true,
+      "artifact_set": "Viridescent Venerer",
+      "pieces": {
+        "Flower": {
+          "main_stat": "Flat HP",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Rate%",
+              "value": "7"
+            },
+            {
+              "stat": "ER%",
+              "value": "12.3"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "67"
+            },
+            {
+              "stat": "EM",
+              "value": "37"
+            }
+          ]
+        },
+        "Feather": {
+          "main_stat": "Flat ATK",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "ER%",
+              "value": "12.3"
+            },
+            {
+              "stat": "DEF%",
+              "value": "16"
+            },
+            {
+              "stat": "EM",
+              "value": "42"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "7"
+            }
+          ]
+        },
+        "Sands": {
+          "main_stat": "ER%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Damage%",
+              "value": "10.9"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "39"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "10.5"
+            },
+            {
+              "stat": "Flat ATK",
+              "value": "18"
+            }
+          ]
+        },
+        "Goblet": {
+          "main_stat": "Physical Bonus%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "ATK%",
+              "value": "4.1"
+            },
+            {
+              "stat": "Crit Damage%",
+              "value": "21.8"
+            },
+            {
+              "stat": "Crit Rate%",
+              "value": "6.6"
+            },
+            {
+              "stat": "ER%",
+              "value": "18.1"
+            }
+          ]
+        },
+        "Circlet": {
+          "main_stat": "Crit Rate%",
+          "rarity": "5\u2605",
+          "substats": [
+            {
+              "stat": "Crit Damage%",
+              "value": "14"
+            },
+            {
+              "stat": "ER%",
+              "value": "27.9"
+            },
+            {
+              "stat": "Flat DEF",
+              "value": "16"
+            },
+            {
+              "stat": "ATK%",
+              "value": "4.7"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "enemy": {
+    "enemy_lv": 100,
+    "pyro_res": 0.1,
+    "cryo_res": 0.1,
+    "hydro_res": 0.1,
+    "electro_res": 0.1,
+    "anemo_res": 0.1,
+    "geo_res": 0.1,
+    "dendro_res": 0.1,
+    "physical_res": 0.1
+  },
+  "selected_trial": "Mizuki Sac Frag Pull out 6x rotations (copy)",
+  "ability_timings": {},
+  "custom_field_sequences": [
+    {
+      "name": "AetherEN1",
+      "character": "Aether",
+      "swap_out_time": 1.23,
+      "calls": [
+        {
+          "start_time": 0.601,
+          "ability_id": "aether__elemental_skill",
+          "ability_name": "Elemental Skill",
+          "ability_character": "Aether"
+        },
+        {
+          "start_time": 1.2,
+          "ability_id": "aether__n1",
+          "ability_name": "N1",
+          "ability_character": "Aether"
+        }
+      ]
+    },
+    {
+      "name": "FaruzanQSwap",
+      "character": "Faruzan",
+      "swap_out_time": 1.41,
+      "calls": [
+        {
+          "start_time": 1.2,
+          "ability_id": "faruzan__elemental_burst",
+          "ability_name": "Elemental Burst",
+          "ability_character": "Faruzan"
+        }
+      ]
+    },
+    {
+      "name": "OdetteEE",
+      "character": "Odette",
+      "swap_out_time": 2.371,
+      "calls": [
+        {
+          "start_time": 0.66,
+          "ability_id": "odette__skill_cast",
+          "ability_name": "Skill Cast",
+          "ability_character": "Odette"
+        },
+        {
+          "start_time": 1.17,
+          "ability_id": "odette__skill_recast",
+          "ability_name": "Skill Recast",
+          "ability_character": "Odette"
+        }
+      ]
+    },
+    {
+      "name": "Skill Pullout 1 Nuke",
+      "character": "Mizuki",
+      "swap_out_time": 1.75,
+      "calls": [
+        {
+          "start_time": 0.301,
+          "ability_id": "mizuki__mizuki_skill_pullout",
+          "ability_name": "Mizuki Skill [Pullout]",
+          "ability_character": "Mizuki"
+        }
+      ]
+    },
+    {
+      "name": "AetherCQ",
+      "character": "Aether",
+      "swap_out_time": 2.941,
+      "calls": [
+        {
+          "start_time": 0.51,
+          "ability_id": "aether__charged_attack",
+          "ability_name": "Charged Attack",
+          "ability_character": "Aether"
+        },
+        {
+          "start_time": 2.371,
+          "ability_id": "aether__elemental_burst",
+          "ability_name": "Elemental Burst",
+          "ability_character": "Aether"
+        }
+      ]
+    },
+    {
+      "name": "Skill Pullout 4 Nukes",
+      "character": "Mizuki",
+      "swap_out_time": 10.0,
+      "calls": [
+        {
+          "start_time": 0.301,
+          "ability_id": "mizuki__mizuki_skill_pullout",
+          "ability_name": "Mizuki Skill [Pullout]",
+          "ability_character": "Mizuki"
+        }
+      ]
+    },
+    {
+      "name": "OdetteQE",
+      "character": "Odette",
+      "swap_out_time": 3.451,
+      "calls": [
+        {
+          "start_time": 2.16,
+          "ability_id": "odette__odette_burst",
+          "ability_name": "Odette Burst",
+          "ability_character": "Odette"
+        },
+        {
+          "start_time": 2.25,
+          "ability_id": "odette__skill_recast",
+          "ability_name": "Skill Recast",
+          "ability_character": "Odette"
+        }
+      ]
+    },
+    {
+      "name": "Burst Pullout 4 Nukes",
+      "character": "Mizuki",
+      "swap_out_time": 9.3,
+      "calls": [
+        {
+          "start_time": 0.301,
+          "ability_id": "mizuki__mizuki_skill_pullout",
+          "ability_name": "Mizuki Skill [Pullout]",
+          "ability_character": "Mizuki"
+        },
+        {
+          "start_time": 8.301,
+          "ability_id": "mizuki__mizuki_burst",
+          "ability_name": "Mizuki Burst",
+          "ability_character": "Mizuki"
+        }
+      ]
+    }
+  ],
+  "custom_rotations": [
+    {
+      "name": "Standard Mizuki-Faruzan Loop",
+      "repetitions": 6,
+      "description": "",
+      "sequences": [
+        {
+          "name": "AetherEN1",
+          "character": "Aether",
+          "swap_out_time": 1.23,
+          "calls": [
+            {
+              "start_time": 0.601,
+              "ability_id": "aether__elemental_skill",
+              "ability_name": "Elemental Skill",
+              "ability_character": "Aether"
+            },
+            {
+              "start_time": 1.2,
+              "ability_id": "aether__n1",
+              "ability_name": "N1",
+              "ability_character": "Aether"
+            }
+          ]
+        },
+        {
+          "name": "FaruzanQSwap",
+          "character": "Faruzan",
+          "swap_out_time": 1.41,
+          "calls": [
+            {
+              "start_time": 1.2,
+              "ability_id": "faruzan__elemental_burst",
+              "ability_name": "Elemental Burst",
+              "ability_character": "Faruzan"
+            }
+          ]
+        },
+        {
+          "name": "OdetteEE",
+          "character": "Odette",
+          "swap_out_time": 2.371,
+          "calls": [
+            {
+              "start_time": 0.66,
+              "ability_id": "odette__skill_cast",
+              "ability_name": "Skill Cast",
+              "ability_character": "Odette"
+            },
+            {
+              "start_time": 1.17,
+              "ability_id": "odette__skill_recast",
+              "ability_name": "Skill Recast",
+              "ability_character": "Odette"
+            }
+          ]
+        },
+        {
+          "name": "Skill Pullout 1 Nuke",
+          "character": "Mizuki",
+          "swap_out_time": 1.75,
+          "calls": [
+            {
+              "start_time": 0.301,
+              "ability_id": "mizuki__mizuki_skill_pullout",
+              "ability_name": "Mizuki Skill [Pullout]",
+              "ability_character": "Mizuki"
+            }
+          ]
+        },
+        {
+          "name": "AetherCQ",
+          "character": "Aether",
+          "swap_out_time": 2.941,
+          "calls": [
+            {
+              "start_time": 0.51,
+              "ability_id": "aether__charged_attack",
+              "ability_name": "Charged Attack",
+              "ability_character": "Aether"
+            },
+            {
+              "start_time": 2.371,
+              "ability_id": "aether__elemental_burst",
+              "ability_name": "Elemental Burst",
+              "ability_character": "Aether"
+            }
+          ]
+        },
+        {
+          "name": "Skill Pullout 4 Nukes",
+          "character": "Mizuki",
+          "swap_out_time": 10.0,
+          "calls": [
+            {
+              "start_time": 0.301,
+              "ability_id": "mizuki__mizuki_skill_pullout",
+              "ability_name": "Mizuki Skill [Pullout]",
+              "ability_character": "Mizuki"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Standard Mizuki-Faruzan Loop (copy)",
+      "repetitions": 6,
+      "description": "",
+      "sequences": [
+        {
+          "name": "AetherEN1",
+          "character": "Aether",
+          "swap_out_time": 1.23,
+          "calls": [
+            {
+              "start_time": 0.601,
+              "ability_id": "aether__elemental_skill",
+              "ability_name": "Elemental Skill",
+              "ability_character": "Aether"
+            },
+            {
+              "start_time": 1.2,
+              "ability_id": "aether__n1",
+              "ability_name": "N1",
+              "ability_character": "Aether"
+            }
+          ]
+        },
+        {
+          "name": "FaruzanQSwap",
+          "character": "Faruzan",
+          "swap_out_time": 1.41,
+          "calls": [
+            {
+              "start_time": 1.2,
+              "ability_id": "faruzan__elemental_burst",
+              "ability_name": "Elemental Burst",
+              "ability_character": "Faruzan"
+            }
+          ]
+        },
+        {
+          "name": "OdetteQE",
+          "character": "Odette",
+          "swap_out_time": 3.451,
+          "calls": [
+            {
+              "start_time": 2.16,
+              "ability_id": "odette__odette_burst",
+              "ability_name": "Odette Burst",
+              "ability_character": "Odette"
+            },
+            {
+              "start_time": 2.25,
+              "ability_id": "odette__skill_recast",
+              "ability_name": "Skill Recast",
+              "ability_character": "Odette"
+            }
+          ]
+        },
+        {
+          "name": "Skill Pullout 1 Nuke",
+          "character": "Mizuki",
+          "swap_out_time": 1.75,
+          "calls": [
+            {
+              "start_time": 0.301,
+              "ability_id": "mizuki__mizuki_skill_pullout",
+              "ability_name": "Mizuki Skill [Pullout]",
+              "ability_character": "Mizuki"
+            }
+          ]
+        },
+        {
+          "name": "AetherCQ",
+          "character": "Aether",
+          "swap_out_time": 2.941,
+          "calls": [
+            {
+              "start_time": 0.51,
+              "ability_id": "aether__charged_attack",
+              "ability_name": "Charged Attack",
+              "ability_character": "Aether"
+            },
+            {
+              "start_time": 2.371,
+              "ability_id": "aether__elemental_burst",
+              "ability_name": "Elemental Burst",
+              "ability_character": "Aether"
+            }
+          ]
+        },
+        {
+          "name": "Burst Pullout 4 Nukes",
+          "character": "Mizuki",
+          "swap_out_time": 9.3,
+          "calls": [
+            {
+              "start_time": 0.301,
+              "ability_id": "mizuki__mizuki_skill_pullout",
+              "ability_name": "Mizuki Skill [Pullout]",
+              "ability_character": "Mizuki"
+            },
+            {
+              "start_time": 8.301,
+              "ability_id": "mizuki__mizuki_burst",
+              "ability_name": "Mizuki Burst",
+              "ability_character": "Mizuki"
+            }
+          ]
+        },
+        {
+          "name": "AetherEN1",
+          "character": "Aether",
+          "swap_out_time": 1.23,
+          "calls": [
+            {
+              "start_time": 0.601,
+              "ability_id": "aether__elemental_skill",
+              "ability_name": "Elemental Skill",
+              "ability_character": "Aether"
+            },
+            {
+              "start_time": 1.2,
+              "ability_id": "aether__n1",
+              "ability_name": "N1",
+              "ability_character": "Aether"
+            }
+          ]
+        },
+        {
+          "name": "FaruzanQSwap",
+          "character": "Faruzan",
+          "swap_out_time": 1.41,
+          "calls": [
+            {
+              "start_time": 1.2,
+              "ability_id": "faruzan__elemental_burst",
+              "ability_name": "Elemental Burst",
+              "ability_character": "Faruzan"
+            }
+          ]
+        },
+        {
+          "name": "OdetteEE",
+          "character": "Odette",
+          "swap_out_time": 2.371,
+          "calls": [
+            {
+              "start_time": 0.66,
+              "ability_id": "odette__skill_cast",
+              "ability_name": "Skill Cast",
+              "ability_character": "Odette"
+            },
+            {
+              "start_time": 1.17,
+              "ability_id": "odette__skill_recast",
+              "ability_name": "Skill Recast",
+              "ability_character": "Odette"
+            }
+          ]
+        },
+        {
+          "name": "Skill Pullout 1 Nuke",
+          "character": "Mizuki",
+          "swap_out_time": 1.75,
+          "calls": [
+            {
+              "start_time": 0.301,
+              "ability_id": "mizuki__mizuki_skill_pullout",
+              "ability_name": "Mizuki Skill [Pullout]",
+              "ability_character": "Mizuki"
+            }
+          ]
+        },
+        {
+          "name": "AetherCQ",
+          "character": "Aether",
+          "swap_out_time": 2.941,
+          "calls": [
+            {
+              "start_time": 0.51,
+              "ability_id": "aether__charged_attack",
+              "ability_name": "Charged Attack",
+              "ability_character": "Aether"
+            },
+            {
+              "start_time": 2.371,
+              "ability_id": "aether__elemental_burst",
+              "ability_name": "Elemental Burst",
+              "ability_character": "Aether"
+            }
+          ]
+        },
+        {
+          "name": "Skill Pullout 4 Nukes",
+          "character": "Mizuki",
+          "swap_out_time": 10.0,
+          "calls": [
+            {
+              "start_time": 0.301,
+              "ability_id": "mizuki__mizuki_skill_pullout",
+              "ability_name": "Mizuki Skill [Pullout]",
+              "ability_character": "Mizuki"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "custom_trials": [
+    {
+      "name": "Mizuki Sac Frag Pull out 6x rotations (copy)",
+      "end_mode": "last_swap",
+      "end_time": 30.0,
+      "description": "Mizuki / Aether / Odette / Faruzan: 6 loops, ends when the last character swaps out.",
+      "rotations": [
+        {
+          "rotation_name": "Standard Mizuki-Faruzan Loop (copy)",
+          "repetitions": 1
+        }
+      ]
+    }
+  ]
+}

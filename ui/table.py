@@ -135,7 +135,6 @@ def build_timeline_dataframe(timeline_events, party=None):
         row["Average DMG"] = _number(event.get("average_damage"))
         row["Non-Crit DMG"] = _number(event.get("non_crit"))
         row["Crit DMG"] = _number(event.get("crit_damage"))
-        row["Effective Avg DMG"] = _number(event.get("effective_average_damage"))
         for entry, label in zip(buff_entries, buff_labels):
             row[label] = _buff_cell(event.get(entry["key"], "OFF"))
 

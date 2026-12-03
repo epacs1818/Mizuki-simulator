@@ -33,7 +33,7 @@ AUDIT_BLOCKS = {
     "reaction": {"Elemental App", "Aura", "Reaction"},
     "stats": {"HP", "ATK", "DEF", "EM", "CR%", "CD%", "CV"},
     "mult": {"Base DMG", "Quills", "Bonus Mult", "Elev Mult", "Crit Mult", "DEF Mult", "Res Mult"},
-    "output": {"Average DMG", "Non-Crit DMG", "Crit DMG", "Effective Avg DMG"},
+    "output": {"Average DMG", "Non-Crit DMG", "Crit DMG"},
 }
 
 # ---------------------------------------------------------------------------
@@ -107,9 +107,6 @@ AUDIT_COLUMN_CONFIG = {
         "Non-Crit DMG", format="%.1f", help="Damage with no crit."),
     "Crit DMG": st.column_config.NumberColumn(
         "Crit DMG", format="%.1f", help="Damage with a guaranteed crit."),
-    "Effective Avg DMG": st.column_config.NumberColumn(
-        "Effective Avg DMG", format="%.1f",
-        help="Average damage before the RES multiplier."),
 }
 
 def buff_column_config(party, frame):

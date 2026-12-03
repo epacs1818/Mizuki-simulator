@@ -1,0 +1,6 @@
+CODE STYLE & ARCHITECTURE RULES:
+1. Prioritize readability for a Python beginner over conciseness or "clever" idioms.
+2. Keep control flow flat and linear. Prefer explicit `for` loops, clear `if/elif/else` blocks, and intermediate variables over nested comprehensions, chained methods, or dense one-liners.
+3. For small sets of cases or objects (roughly 5 or fewer), prefer explicit, exhaustive `if/elif` branches or direct steps rather than building dynamic lookup tables, factories, or abstract dispatch patterns.
+4. Avoid premature abstraction: do not split logic into small helper functions, wrappers, or classes unless a block of logic is genuinely reused multiple times or clearly isolates a complex, self-contained task.
+5. Use descriptive, plain-English variable and function names, and add brief comments explaining *why* a non-obvious step exists.

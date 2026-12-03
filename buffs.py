@@ -166,10 +166,12 @@ CONDITIONAL_CONSTANT_BUFFS = {
     },
     # Both parts are the same elevation key Odette's C6 uses, so damage_calc applies
     # them to stellar DMG and to each contributor's share of a stellar reaction.
-    # A4: while she is in the party, STELLAR SWIRL REACTION damage gains +0.10
-    # jubilee (a separate key: stellar DMG is unaffected). This is her party-wide
-    # stellar multiplier at every constellation; her ATK-scaled Jubilee passive
-    # ("Anastasya_jubilee") is a different buff and is not part of this value.
+    # A4: while she is in the party, the STELLAR SWIRL REACTION damage of every
+    # contributor is multiplied by an extra 1.10 on their BASE DAMAGE (a separate
+    # key: stellar DMG is unaffected). This is her party-wide stellar multiplier
+    # at every constellation; her ATK-scaled Jubilee passive ("Anastasya_jubilee")
+    # is a different buff that rides on base damage as well, and the two stack
+    # multiplicatively rather than adding up.
     "Anastasya A4":{
         "reaction_jubilee_mult": 0.10,
     },
@@ -298,12 +300,15 @@ CONDITIONAL_NON_CONSTANT_BUFFS = {
     # new EM buff cannot silently land on the wrong side like Gilded Dreams did.
     # ------------------------------------------------------------------
     ## Mizuki
-    # Skill swirl bonus: talent-scaled % of her FLAT EM -> party stellar_bonus
+    # Skill swirl bonus: talent-scaled % of her WHOLE EM -> party stellar_bonus
     # (single source of truth for the scaling lives in skill_scalings.py).
+    # "em_total" is deliberate: in game this conversion counts every point of EM
+    # she has on field, percentage shares (VBTD, Sucrose A4) included. Her EM
+    # SHARE and the C2 elemental bonuses keep the narrower flat-EM basis.
     "Mizuki Skill": {
         "caster": "Mizuki",
         "target_stat": "stellar_bonus",
-        "basis": "flat_em",
+        "basis": "em_total",
         "ratio_from_talent": {"path": ("Mizuki", "Skill", "Elemental Mastery-Based Swirl DMG Increase"),
                               "divisor": 1000.0},
     },
@@ -344,22 +349,23 @@ CONDITIONAL_NON_CONSTANT_BUFFS = {
     },
 
     ## Aether
-    # A4: EM = 8% of his ATK, capped at 160.
+    # A4: EM = 8% of his ATK, capped at 160. "atk_final" = his ATK AFTER buffs:
+    # every ATK conversion reads the ATK the unit actually has.
     "Aether A4": {
         "caster": "Aether", "target_stat": "em",
-        "basis": "atk", "ratio": 0.08, "cap": 160.0,
+        "basis": "atk_final", "ratio": 0.08, "cap": 160.0,
         "counts_as_flat_em": False,   # % of ATK conversion: not a flat EM source
     },
     # Jubilee: party jubilee_mult = 0.0035% of his ATK, capped at 7%.
     "Aether_jubilee": {
         "caster": "Aether", "target_stat": "jubilee_mult",
-        "basis": "atk", "ratio": 0.000035, "cap": 0.07,
+        "basis": "atk_final", "ratio": 0.000035, "cap": 0.07,
     },
     ## Odette
     # Jubilee: party jubilee_mult = 0.007% of her ATK, capped at 14%.
     "Odette_jubilee": {
         "caster": "Odette", "target_stat": "jubilee_mult",
-        "basis": "atk", "ratio": 0.00007, "cap": 0.14,
+        "basis": "atk_final", "ratio": 0.00007, "cap": 0.14,
     },
     # SSD: 20s SELF stellar_bonus, talent-scaled (Snow Swan's Dream).
     "Odette SSD": {
@@ -375,10 +381,11 @@ CONDITIONAL_NON_CONSTANT_BUFFS = {
         "multiplier": 0.5,
     },
     # A4: mv_increase on her stellar attacks = 1 + 0.015% of ATK past 1000,
-    # capped at 1.30 (3000 ATK).
+    # capped at 1.30 (3000 ATK). "atk_final" reads her ATK AFTER buffs: the game
+    # scales this off the ATK she actually has, so HoTF's +12% ATK counts.
     "Odette A4": {
         "caster": "Odette", "target_stat": "stellar_mv_mult",
-        "basis": "atk", "ratio": 0.00015, "offset": 1000.0, "floor": 1.0, "cap": 1.30,
+        "basis": "atk_final", "ratio": 0.00015, "offset": 1000.0, "floor": 1.0, "cap": 1.30,
     },
     ## Faruzan
     # C6: talent-scaled party anemo_bonus (18%–38.25% by burst level).
@@ -407,7 +414,7 @@ CONDITIONAL_NON_CONSTANT_BUFFS = {
     # Jubilee passive: identical to Odette's (0.007% of ATK, capped at 14%).
     "Anastasya_jubilee": {
         "caster": "Anastasya", "target_stat": "jubilee_mult",
-        "basis": "atk", "ratio": 0.00007, "cap": 0.14,
+        "basis": "atk_final", "ratio": 0.00007, "cap": 0.14,
     },
 
     ## Artifacts

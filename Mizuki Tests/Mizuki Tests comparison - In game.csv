@@ -1,0 +1,257 @@
+Rows (ID),Time (s),Event,Column 6,Damage/Object,Elemental app
+1,0.001,==== Test Start ====,,,
+2,0.6,Traveler,,4515,1U
+3,1.169,Char swap,,Traveler→Faruzan,
+4,1.169,Starting Rotation: 1,,,
+5,1.23,Traveler,,4316,
+6,2.7,Faruzan,,Stellar-Swirl,
+7,2.7,Faruzan,,18162,1U
+8,2.729,Faruzan,,7986,
+9,2.849,Char swap,,Faruzan→Odette,
+10,3.419,Faruzan,,Stellar-Swirl,
+11,3.419,Faruzan,,5077,1U
+12,3.479,Faruzan,,7986,
+13,3.689,Traveler,,1443,1U
+14,3.899,Traveler,,1443,
+15,5.009,Odette,Odette Burst (Burst_tick1),8139,1U
+16,5.219,Odette,Skill Recast (Skill_Recast1),7080,1U
+17,5.339,Odette,Skill Recast (Skill_Recast2),7080,
+18,5.339,Odette,Odette Burst (Burst_tick2),8139,
+19,5.489,Odette,Skill Recast (Skill_Recast3),7080,
+20,5.489,Odette,Odette Burst (Burst_tick3),8139,
+21,5.609,Odette,Odette Burst (Burst_final_hit),12579,1U
+22,5.669,Faruzan,,19841,1U
+23,6.03,Odette,Recast Stellar,291097,
+24,6.36,Char swap,,Odette→Mizuki,
+25,6.449,Odette,Odette Burst (Plume_1),3304,1U
+26,6.449,Odette,Odette Burst (Plume_Stellar_1),33234,
+27,6.629,Traveler,,1443,1U
+28,6.719,Mizuki,,Stellar-Swirl,
+29,6.719,Mizuki,,3484,1U
+30,6.75,Mizuki,,20222,
+31,6.809,Traveler,,1568,
+32,6.809,Faruzan,,Stellar-Swirl,
+33,6.81,Faruzan,,5987,1U
+34,6.869,Faruzan,,18639,
+35,7.589,Mizuki,,36558,1U
+36,7.799,Odette,Odette Burst (Wing_1),6320,1U
+37,7.799,Odette,Odette Burst (Wing_Stellar_1),51824,
+38,8.099,Mizuki,,287624,
+39,8.129,Char swap,,Mizuki→Traveler,
+40,8.369,Mizuki,,2832,
+41,8.64,Traveler,,4316,
+42,9.179,Traveler,,101258,
+43,9.479,Traveler,,111184,
+44,9.599,Odette,Odette Burst (Plume_2),3304,1U
+45,9.6,Odette,Odette Burst (Plume_Stellar_2),26133,
+46,9.6,Traveler,,1443,1U
+47,9.69,Faruzan,,44473,1U
+48,9.899,Traveler,,1443,
+49,9.989,Faruzan,,Stellar-Swirl,
+50,9.989,Faruzan,,5488,1U
+51,10.019,Mizuki,,87134,
+52,10.019,Faruzan,,40941,
+53,10.649,Traveler,,77343,
+54,11.099,Odette,Odette Burst (Wing_2),3950,1U
+55,11.099,Odette,Odette Burst (Wing_Stellar_2),29510,
+56,11.19,Traveler,,80552,
+57,11.219,Char swap,,Traveler→Mizuki,
+58,11.249,Traveler,,80552,
+59,11.249,Traveler,,80552,
+60,11.339,Traveler,,80552,
+61,11.58,Mizuki,,Stellar-Swirl,
+62,11.58,Mizuki,,3484,1U
+63,11.669,Mizuki,,24881,
+64,12.449,Mizuki,,Stellar-Swirl,
+65,12.449,Mizuki,,30165,1U
+66,12.479,Mizuki,,94670,
+67,12.509,Mizuki,,42919,
+68,12.629,Traveler,,2309,1U
+69,12.779,Traveler,,2309,
+70,12.869,Mizuki,,286647,
+71,12.989,Mizuki,,90667,1U
+72,13.169,Faruzan,,Stellar-Swirl,
+73,13.17,Faruzan,,5987,1U
+74,13.17,Odette,Odette Burst (Plume_3),4174,1U
+75,13.17,Odette,Odette Burst (Plume_Stellar_3),29780,
+76,13.199,Faruzan,,24109,
+77,13.26,Mizuki,,2832,
+78,14.159,Mizuki,,Stellar-Swirl,
+79,14.159,Mizuki,,2832,1U
+80,14.189,Mizuki,,24519,
+81,14.97,Mizuki,,36558,1U
+82,14.97,Odette,Odette Burst (Wing_3),5308,1U
+83,14.97,Odette,Odette Burst (Wing_Stellar_3),36068,
+84,14.97,"Damage threshold met, energy dropped",,,
+85,15.449,Traveler,,1939,1U
+86,15.479,Mizuki,,315792,
+87,15.509,Traveler,,1939,
+88,15.629,Mizuki,,Stellar-Swirl,
+89,15.629,Mizuki,,2832,1U
+90,15.689,Mizuki,,24058,
+91,16.139,Mizuki,,76604,1U
+92,16.26,Faruzan,,Stellar-Swirl,
+93,16.26,Faruzan,,5987,1U
+94,16.319,Mizuki,,126317,
+95,16.319,Faruzan,,56513,
+96,16.349,Mizuki,,2282,
+97,17.099,Odette,Odette Burst (Plume_4),4439,1U
+98,17.099,Odette,Odette Burst (Plume_Stellar_4),30162,
+99,17.129,Mizuki,,Stellar-Swirl,
+100,17.129,Mizuki,,2832,1U
+101,17.159,Mizuki,,21024,
+102,17.85,Mizuki,,36558,
+103,18.359,Mizuki,,315792,
+104,18.539,Mizuki,,Stellar-Swirl,
+105,18.54,Mizuki,,2832,1U
+106,18.569,Mizuki,,20654,
+107,18.899,Odette,Odette Burst (Wing_4),5308,1U
+108,18.899,Odette,Odette Burst (Wing_Stellar_4),33492,
+109,19.259,Mizuki,,76415,1U
+110,19.32,Mizuki,,2282,
+111,19.35,Faruzan,,Stellar-Swirl,
+112,19.35,Faruzan,,5987,1U
+113,19.379,Faruzan,,21311,
+114,19.799,Mizuki,,Stellar-Swirl,
+115,19.8,Mizuki,,4267,2U
+116,19.829,Mizuki,,126317,
+117,19.829,Mizuki,,45990,
+118,20.039,Mizuki,,2282,1U
+119,20.549,Mizuki,,315792,
+120,20.549,Char swap,,Mizuki→Traveler,
+121,20.73,Mizuki,,2832,
+122,20.969,Odette,Odette Burst (Plume_5),3016,1U
+123,20.969,Odette,Odette Burst (Plume_Stellar_5),20134,
+124,21.299,Traveler,,5268,1U
+125,21.81,Char swap,,Traveler→Faruzan,
+126,21.81,Starting Rotation: 2,,,
+127,21.869,Traveler,,4316,
+128,22.349,Mizuki,,29950,1U
+129,22.769,Odette,Odette Burst (Wing_5),3091,1U
+130,22.769,Odette,Skill Cast (Wing_Stellar_5),20637,
+131,23.039,Faruzan,,Stellar-Swirl,
+132,23.039,Faruzan,,18162,1U
+133,23.069,Faruzan,,17846,
+134,23.22,Char swap,,Faruzan→Odette,
+135,23.76,Faruzan,,Stellar-Swirl,
+136,23.76,Faruzan,,5077,1U
+137,23.819,Faruzan,,14876,
+138,23.879,Odette,Skill Cast (Cast),8296,1U
+139,24.359,Traveler,,1443,1U
+140,24.389,Odette,Skill Recast (Skill_Recast1),7356,1U
+141,24.419,Mizuki,,Stellar-Swirl,
+142,24.419,Mizuki,,3060,1U
+143,24.449,Mizuki,,2556,
+144,24.449,Traveler,,1443,
+145,24.48,Mizuki,,14733,
+146,24.539,Mizuki,,2556,
+147,24.539,Odette,Skill Recast (Skill_Recast2),7356,
+148,24.659,Odette,Skill Recast (Skill_Recast3),7356,
+149,25.229,Odette,Recast Stellar,331792,
+150,25.589,Char swap,,Odette→Mizuki,
+151,25.949,Mizuki,,Stellar-Swirl,
+152,25.95,Mizuki,,3484,1U
+153,26.009,Mizuki,,19312,
+154,26.009,Mizuki,,73099,1U
+155,26.099,Odette,Skill Cast (Plume_1),4969,1U
+156,26.099,Odette,Skill Cast (Plume_Stellar_1),38153,
+157,26.639,Mizuki,,Stellar-Swirl,
+158,26.639,Mizuki,,2788,1U
+159,26.669,Mizuki,,98597,
+160,26.669,Mizuki,,42004,
+161,26.669,"Damage threshold met, energy dropped",,,
+162,26.819,Mizuki,,Stellar-Swirl,
+163,26.82,Mizuki,,33071,1U
+164,26.879,Mizuki,,19441,
+165,27.149,Traveler,,2233,1U
+166,27.239,Mizuki,,254926,
+167,27.299,Char swap,,Mizuki→Traveler,
+168,27.329,Traveler,,2233,
+169,27.42,Faruzan,,Stellar-Swirl,
+170,27.42,Faruzan,,5987,1U
+171,27.509,Faruzan,,16897,
+172,27.54,Mizuki,,Stellar-Swirl,
+173,27.54,Mizuki,,3338,1U
+174,27.599,Mizuki,,18015,
+175,27.629,Mizuki,,2282,
+176,27.869,Traveler,,4316,
+177,27.929,Odette,Skill Cast (Wing_1),4294,1U
+178,27.93,Odette,Skill Cast (Wing_Stellar_1),35911,
+179,28.409,Traveler,,112270,
+180,28.71,Traveler,,121624,
+181,29.609,Mizuki,,71050,1U
+182,29.88,Traveler,,80552,
+183,30,Odette,Skill Cast (Plume_2),3304,1U
+184,30,Odette,Skill Cast (Plume_Stellar_2),22217,
+185,30.239,Traveler,,1443,1U
+186,30.42,Traveler,,80552,
+187,30.42,Traveler,,80552,
+188,30.449,Traveler,,1443,
+189,30.449,Char swap,,Traveler→Mizuki,
+190,30.51,Traveler,,80552,
+191,30.599,Traveler,,80552,
+192,30.599,Faruzan,,Stellar-Swirl,
+193,30.599,Faruzan,,5488,1U
+194,30.689,Faruzan,,19123,
+195,30.84,Mizuki,,Stellar-Swirl,
+196,30.84,Mizuki,,3484,1U
+197,30.869,Mizuki,,24164,
+198,30.9,Mizuki,,2788,1U
+199,31.709,Mizuki,,33652,1U
+200,31.829,Odette,Skill Cast (Wing_2),6148,1U
+201,31.829,Odette,Skill Cast (Wing_Stellar_2),38555,
+202,32.129,Mizuki,,312391,
+203,32.399,Mizuki,,2832,
+204,33.239,Traveler,,2309,1U
+205,33.389,Traveler,,2309,
+206,33.389,Mizuki,,Stellar-Swirl,
+207,33.389,Mizuki,,2832,1U
+208,33.419,Mizuki,,108718,
+209,33.449,Mizuki,,55099,
+210,33.599,Mizuki,,76856,1U
+211,33.629,Mizuki,,Stellar-Swirl,
+212,33.629,Mizuki,,2788,1U
+213,33.659,Mizuki,,24183,
+214,33.809,Mizuki,,2788,
+215,33.899,Odette,Skill Cast (Plume_3),4295,1U
+216,33.899,Odette,Skill Cast (Plume_Stellar_3),27703,
+217,34.109,Faruzan,,Stellar-Swirl,
+218,34.109,Faruzan,,5987,1U
+219,34.199,Faruzan,,21259,
+220,34.199,Mizuki,,36558,
+221,34.619,Mizuki,,315792,
+222,34.889,Mizuki,,Stellar-Swirl,
+223,34.889,Mizuki,,2832,1U
+224,34.949,Mizuki,,20602,
+225,35.609,Mizuki,,2282,
+226,35.73,Odette,Skill Cast (Wing_3),5308,1U
+227,35.73,Odette,Skill Cast (Wing_Stellar_3),33128,
+228,36.089,Traveler,,1939,1U
+229,36.269,Traveler,,1939,
+230,36.389,Mizuki,,Stellar-Swirl,
+231,36.389,Mizuki,,2832,1U
+232,36.39,Mizuki,,126317,
+233,36.419,Mizuki,,54686,
+234,36.419,"Damage threshold met, energy dropped",,,
+235,36.599,Mizuki,,76027,1U
+236,37.079,Mizuki,,36558,
+237,37.199,Faruzan,,Stellar-Swirl,
+238,37.199,Faruzan,,5987,1U
+239,37.26,Faruzan,,24527,
+240,37.529,Mizuki,,315792,
+241,37.769,Mizuki,,Stellar-Swirl,
+242,37.769,Mizuki,,2832,1U
+243,37.799,Mizuki,,15845,
+244,37.799,Odette,Skill Cast (Plume_4),4439,1U
+245,37.799,Odette,Skill Cast (Plume_Stellar_4),23580,
+246,38.579,Mizuki,,2282,
+247,39.27,Mizuki,,Stellar-Swirl,
+248,39.27,Mizuki,,2832,1U
+249,39.299,Mizuki,,126317,
+250,39.3,Mizuki,,45229,
+251,39.629,Odette,Skill Cast (Wing_4),5308,1U
+252,39.629,Odette,Skill Cast (Wing_Stellar_4),28197,
+253,39.929,Mizuki,,36558,
+254,40.199,Mizuki,,76027,1U
+255,40.379,Mizuki,,315792,
+,,,,8680194,

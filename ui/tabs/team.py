@@ -2,7 +2,8 @@
 
 import streamlit as st
 
-from build_io import SUBSTAT_STANDARDS, assemble_party
+from build_io import STAT_KEY_MAP, SUBSTAT_STANDARDS, assemble_party
+from substat_rolls import snap_substat
 from substats_standards import CARRIES, standard_piece_mains
 from ui.build_panel import render_build_io_panel
 from ui.cards import render_character_cards, validate_talents
@@ -255,6 +256,26 @@ def render() -> None:
             with c_col:
                 pieces_data["Circlet"] = render_piece_inputs("Circlet", CIRCLET_MAINS, disable_subs=subs_locked, locked_main=(locked_mains["Circlet"] if locked_mains else None))
                 
+            # Each piece's substats as roll percentages of the stat's max roll,
+            # e.g. "Flower{EM: 390%, Crit Rate%: 100%}". "invalid" marks a custom
+            # value outside the game's grid (it is still used as typed).
+            roll_bits = []
+            for piece_name, piece in pieces_data.items():
+                if piece["rarity"] == "4★":
+                    continue
+                rolls = []
+                for sub in piece["substats"]:
+                    key = STAT_KEY_MAP.get(sub["stat"])
+                    if not key or sub["stat"] == "Crit Value":
+                        continue
+                    percent = snap_substat(key, sub["value"])[1]
+                    rolls.append(f"{sub['stat']}: {percent}%"
+                                 if percent else f"{sub['stat']}: invalid")
+                if rolls:
+                    roll_bits.append(f"{piece_name}{{{', '.join(rolls)}}}")
+            if roll_bits:
+                st.caption(" · ".join(roll_bits))
+
             team_data[f"Slot {slot_num}"]["artifacts"] = {
                 "Set": selected_set,
                 "Pieces": pieces_data

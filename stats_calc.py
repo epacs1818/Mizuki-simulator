@@ -447,12 +447,18 @@ FLAG_TO_BUFFS = {
     "dreamdrifter_state": [
         {"type": "non_constant", "key": "Mizuki Skill",                  "target": "Party",  "caster": "Mizuki"},
         {"type": "non_constant", "key": "Mizuki VBTD EM Share",          "target": "Party",  "caster": "Mizuki"},
-        {"type": "constant",     "key": "Mizuki C2",                     "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
         {"type": "constant",     "key": "Mizuki C6 Stellar Crit",        "target": "Party",  "caster": "Mizuki", "min_constellation": 6},
         {"type": "non_constant", "key": "Mizuki C2 Pyro",                "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
         {"type": "non_constant", "key": "Mizuki C2 Hydro",               "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
         {"type": "non_constant", "key": "Mizuki C2 Cryo",                "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
         {"type": "non_constant", "key": "Mizuki C2 Electro",             "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
+    ],
+    # C2's RES shred has its own flag: it keeps running for MIZUKI_C2_LINGER after
+    # Dreamdrifter ends, because the debuff stays on the enemy for a moment. Every
+    # other DDS effect (the skill swirl bonus, the EM share, the C2 elemental
+    # bonuses, C6 stellar crit) still ends with dreamdrifter_state.
+    "mizuki_c2_state": [
+        {"type": "constant",     "key": "Mizuki C2",                     "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
     ],
     "mizuki_a4_state": [
         {"type": "constant",     "key": "Mizuki A4",                     "target": "Mizuki", "caster": "Mizuki"},
@@ -811,7 +817,13 @@ def get_talent_value(party, path, divisor=100.0):
 # ratio from a talent scaling instead (e.g. Mizuki's swirl bonus = talent/1000).
 # `multiplier` (default 1.0) scales the resolved value for every basis; it is how
 # a shared effect is expressed (Odette C4: the OTHERS get 50% of her SSD).
-BASIS_NAMES = ("em", "flat_em", "atk", "talent", "allies_same_element", "allies_diff_element")
+BASIS_NAMES = ("em", "flat_em", "atk", "talent", "allies_same_element", "allies_diff_element",
+               "atk_final", "em_total")
+
+# Bases that need the CASTER's stats with every buff already resolved, instead of
+# their pre-buff initial stats. Odette's A4 mv_increase has to see HoTF's +12% ATK,
+# and Mizuki's swirl stellar bonus has to see her whole EM (shares included).
+FINAL_BASIS_NAMES = ("atk_final", "em_total")
 
 
 def evaluate_dynamic_buff(
@@ -824,6 +836,7 @@ def evaluate_dynamic_buff(
     event_flags=None,
     active_character="",
     refinement=1,
+    flat_em_cache=None,
 ):
     """Resolve one declarative non-constant buff descriptor into a flat value."""
     basis_stats = basis_stats or {}
@@ -847,19 +860,31 @@ def evaluate_dynamic_buff(
             party, descriptor["path"], descriptor.get("divisor", 100.0))
 
     if basis == "flat_em":
-        basis_value = compute_flat_em(
-            basis_char, event_flags or {}, active_character,
-            party, char_initial_stats_map or {}, refinement,
-        )
+        # Several buffs share one flat-EM basis, so a caller can hand in a cache
+        # (see resolve_active_buffs) and it is computed once instead of per buff.
+        if flat_em_cache is not None and basis_char in flat_em_cache:
+            basis_value = flat_em_cache[basis_char]
+        else:
+            basis_value = compute_flat_em(
+                basis_char, event_flags or {}, active_character,
+                party, char_initial_stats_map or {}, refinement,
+            )
+            if flat_em_cache is not None:
+                flat_em_cache[basis_char] = basis_value
     elif basis in ("allies_same_element", "allies_diff_element"):
         # Party composition: how many OTHER members share / differ from the
         # caster's element (the caster itself is never counted).
         same, different = party_element_split(party, basis_char)
         basis_value = float(len(same) if basis == "allies_same_element" else len(different))
-    elif basis == "atk":
+    elif basis in ("atk", "atk_final"):
+        # "atk_final" is handed the caster's RESOLVED stats (see
+        # resolve_active_buffs); the formula itself is identical to "atk".
         basis_value = (basis_stats.get("base_atk", 0.0)
                        * (1.0 + basis_stats.get("atk_percent", 0.0))
                        + basis_stats.get("atk_flat", 0.0))
+    elif basis == "em_total":
+        # The caster's whole EM, flat buffs and percentage shares included.
+        basis_value = basis_stats.get("em", 0.0)
     else:  # "em"
         basis_value = basis_stats.get("em", 0.0)
 
@@ -890,6 +915,8 @@ def resolve_active_buffs(
     party: dict = None,
     char_initial_stats_map: dict = None,
     refinement: int = 1,
+    skip_buff_keys: frozenset = frozenset(),
+    basis_state: dict = None,
 ) -> dict:
     """
     Reads event_flags produced by the timeline and resolves every active buff
@@ -913,6 +940,9 @@ def resolve_active_buffs(
     char_initial_stats_map: {char_name: initial_stats} for all party members;
                             the source of every non-constant buff's basis
     refinement            : weapon refinement (1-5) for this character
+    skip_buff_keys        : buff keys this pass must ignore. Only used by the
+                            nested lookups that "atk_final" / "em_total" need,
+                            so a buff can never resolve itself through them.
     """
     party = party or {}
     char_initial_stats_map = char_initial_stats_map or {}
@@ -966,6 +996,70 @@ def resolve_active_buffs(
             basis_char = char_name
         return basis_char, char_initial_stats_map.get(basis_char, initial_stats)
 
+    # "atk_final" / "em_total" need the caster's stats AFTER every buff, so this
+    # builds that caster's snapshot on demand -- ONCE per caster per event.
+    #
+    # Why one snapshot per caster is exact: the two final bases only read ATK and
+    # EM out of that snapshot, and neither number is made of a final-basis buff.
+    #   * ATK = base + atk_percent (Gilded Dreams) + atk_flat (Evenstar), and no
+    #     buff with a final basis targets atk_percent / atk_flat.
+    #   * The FLAT part of EM (Mizuki A4, Aether C2, Instructor, Starsealed,
+    #     Silver Light, Gilded Dreams 4pc) has no final basis either; Aether A4 is
+    #     a percentage share and never feeds the flat-EM basis.
+    # So the extra values the nested build computes are never read, and the guard
+    # below exists only to keep a FUTURE cyclic buff from looping: on re-entry it
+    # falls back to the caster's initial stats.
+    #
+    # `basis_state` is shared by every nested build of one resolution, which is
+    # what actually saves the work; starting from None gives a fresh one.
+    if basis_state is None:
+        basis_state = {"resolved": {}, "in_progress": set(), "flat_em": {}}
+    resolved_basis_cache = basis_state["resolved"]
+    resolved_basis_in_progress = basis_state["in_progress"]
+
+    def resolved_caster_stats(caster_name):
+        """The caster's snapshot with every buff resolved, or None if unknown."""
+        cache_key = (caster_name, skip_buff_keys)
+        if cache_key in resolved_basis_cache:
+            return resolved_basis_cache[cache_key]
+        if caster_name in resolved_basis_in_progress:
+            return None
+        caster_initial = char_initial_stats_map.get(caster_name)
+        if not caster_initial:
+            return None
+        resolved_basis_in_progress.add(caster_name)
+        try:
+            snapshot = build_snapshot_stats(
+                caster_initial,
+                event_flags,
+                party=party,
+                refinement=refinement,
+                char_name=caster_name,
+                active_character=active_character,
+                char_initial_stats_map=char_initial_stats_map,
+                skip_buff_keys=skip_buff_keys,
+                basis_state=basis_state,
+            )
+        finally:
+            resolved_basis_in_progress.discard(caster_name)
+        resolved_basis_cache[cache_key] = snapshot
+        return snapshot
+
+    def basis_stats_for(buff_def, basis_char, initial_basis_stats):
+        """The stats dict one descriptor's basis should read from.
+
+        Ordinary bases keep the caster's pre-buff initial stats. The FINAL bases
+        swap in the caster's resolved snapshot.
+        """
+        if buff_def.get("basis") not in FINAL_BASIS_NAMES:
+            return initial_basis_stats
+        resolved = resolved_caster_stats(basis_char)
+        return resolved if resolved is not None else initial_basis_stats
+
+    # compute_flat_em is deterministic inside one resolution, and more than one
+    # buff shares the same basis, so it is worked out once per caster.
+    flat_em_basis_cache = basis_state["flat_em"]
+
     def caster_refinement(name):
         """Refinement of a buff's CASTER.
 
@@ -996,6 +1090,10 @@ def resolve_active_buffs(
         for desc in buff_descriptors:
             btype  = desc["type"]
             bkey   = desc["key"]
+            if bkey in skip_buff_keys:
+                # Nested lookup for a "final" basis: resolving this buff again
+                # would just ask for the same number recursively.
+                continue
             target = desc.get("target", "Party")
             caster = resolve_caster(desc.get("caster"))
 
@@ -1056,6 +1154,7 @@ def resolve_active_buffs(
 
                 # Whose stats feed the basis? The buff's CASTER (see basis_source).
                 basis_char, basis_stats = basis_source(buff_def, caster)
+                basis_stats = basis_stats_for(buff_def, basis_char, basis_stats)
 
                 add(target_stat, evaluate_dynamic_buff(
                     buff_def,
@@ -1066,6 +1165,7 @@ def resolve_active_buffs(
                     event_flags=event_flags,
                     active_character=active_character,
                     refinement=refinement,
+                    flat_em_cache=flat_em_basis_cache,
                 ))
 
             # ---- 3. STACK buffs ------------------------------------------
@@ -1091,6 +1191,7 @@ def resolve_active_buffs(
                 if not dynamic_def or not dynamic_def.get("target_stat"):
                     continue
                 basis_char, basis_stats = basis_source(dynamic_def, caster)
+                basis_stats = basis_stats_for(dynamic_def, basis_char, basis_stats)
                 per_stack = evaluate_dynamic_buff(
                     dynamic_def,
                     basis_stats=basis_stats,
@@ -1100,6 +1201,7 @@ def resolve_active_buffs(
                     event_flags=event_flags,
                     active_character=active_character,
                     refinement=refinement,
+                    flat_em_cache=flat_em_basis_cache,
                 )
                 add(dynamic_def["target_stat"], per_stack * stack_count)
 
@@ -1119,6 +1221,8 @@ def build_snapshot_stats(
     char_name: str = "",
     active_character: str = "",
     char_initial_stats_map: dict = None,
+    skip_buff_keys: frozenset = frozenset(),
+    basis_state: dict = None,
 ) -> dict:
     """
     Returns a buffed copy of initial_stats with all active buffs applied.
@@ -1134,6 +1238,8 @@ def build_snapshot_stats(
         party=party,
         char_initial_stats_map=char_initial_stats_map,
         refinement=refinement,
+        skip_buff_keys=skip_buff_keys,
+        basis_state=basis_state,
     )
 
     for stat, val in active_buffs.items():

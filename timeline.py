@@ -96,8 +96,23 @@ class CooldownError(ValueError):
 #                            swap-in that is >= ANASTASYA_UNSEAL_DELAY after her seal)
 #   Anastasya C6 Triumph ... anastasya_c6_triumph.hits[0]          (0.010, ally swap-in)
 
+# Aether C2: the +60 EM Basic and the +60 EM Enhanced each last this long ON the
+# character that received them. Swapping out does NOT cancel them, so a character
+# who comes back inside the window still has the buff (in-game behaviour).
+AETHER_C2_DURATION = 5.0
+
+# Faruzan: the C6 device lives 18s and pulses every 2s (the cast is pulse 0, so
+# 10 pulses). Each pulse refreshes the party buff AND the enemy shred for 4s and
+# stocks ONE A4 quill (the party can only ever hold one).
+FARUZAN_DEVICE_DURATION = 18.0
+FARUZAN_PULSE_INTERVAL = 2.0
+FARUZAN_PULSE_COUNT = int(FARUZAN_DEVICE_DURATION / FARUZAN_PULSE_INTERVAL) + 1   # 10
+FARUZAN_EFFECT_WINDOW = 4.0
 # Faruzan: Pressurized Collapse internal cooldown, measured FROM THE TRIGGER hit.
 FARUZAN_COLLAPSE_CD = 3.0
+# A4 quill trigger CD, also measured FROM THE TRIGGER hit. The quill itself comes
+# from the pulses, so this only rate-limits how fast one is spent.
+FARUZAN_QUILL_CD = 0.8
 
 # Diona: "Choice Treasures" state, opened/refreshed by her tap or hold skill hits.
 DIONA_CHOICE_TREASURES_WINDOW = 20.0
@@ -116,6 +131,12 @@ ODETTE_SSD_WINDOW = 20.0
 # C4: while SSD is up, ANY party stellar hit triggers her extra stellar hit; the CD is
 # measured FROM THE TRIGGER (3.5s), exactly like Diona's Icy Paw volley.
 ODETTE_C4_PROC_CD = 3.5
+
+# Mizuki C2: the RES shred outlives Dreamdrifter by this long. The debuff stays on
+# the enemy for a moment after she leaves the field (in-game: still on ~0.4-0.6s
+# after her swap-out, gone 2.2s after), so the window is refreshed while DDS is up
+# and then allowed to run a bit past her last DDS event.
+MIZUKI_C2_LINGER = 0.7
 
 # Starsealed Edict (catalyst): the 20s EM window gains at most this many swirl
 # stacks; a new stack is only taken while below the cap, and refreshing or
@@ -686,6 +707,7 @@ class RotationTimeline:
 
         mizuki_dreamdrifter_active = False
         mizuki_a4_expiration: float = -1.0
+        mizuki_c2_expiration: float = -1.0
         mizuki_nuke_armed = False
         mizuki_nuke_prep_cd_expires: float = -1.0
         mizuki_c1_debuff_expiration: float = -1.0
@@ -694,8 +716,11 @@ class RotationTimeline:
 
         # Aether State Trackers (Frostglow / C2 / C6)
         aether_frostglow = 0
-        aether_c2_basic_holder: Optional[str] = None
-        aether_c2_enhanced_holder: Optional[str] = None
+        # {character: expiry time}. C2 is a TIMED buff on that character, so a
+        # swap-out must not cancel it (a character who comes back within the
+        # window still has it, which is what the in-game numbers show).
+        aether_c2_basic_until: Dict[str, float] = {}
+        aether_c2_enhanced_until: Dict[str, float] = {}
         aether_c6_expiration: Optional[float] = None
         aether_c6_stacks = 0
 
@@ -703,6 +728,11 @@ class RotationTimeline:
         faruzan_buff_expiration: Optional[float] = None
         faruzan_debuff_expiration: Optional[float] = None
         faruzan_collapse_cd_expires: float = -1.0
+        # Device pulses still to land (absolute times) and the A4 quill the party
+        # is holding (0 or 1). A pulse refreshes both windows and stocks the quill.
+        faruzan_pulses: List[float] = []
+        faruzan_quills: int = 0
+        faruzan_quill_cd_expires: float = -1.0
 
         # Diona State Trackers
         diona_ct_expiration: Optional[float] = None   # Choice Treasures state (20s, refreshed)
@@ -914,11 +944,8 @@ class RotationTimeline:
             elif e_type == "SWAP_OUT":
                 event["active_character"] = char
                 active_character = "None"
-                # Aether C2 is bound to the ACTIVE character: when they swap out,
-                # both C2 Basic and Enhanced expire for them.
-                if aether_c2_basic_holder == char:
-                    aether_c2_basic_holder = None
-                    aether_c2_enhanced_holder = None
+                # Aether C2 is deliberately NOT cancelled here: it is a 5s timed
+                # buff on the character, not a state of being on field.
             else:
                 event["active_character"] = active_character
 
@@ -943,6 +970,13 @@ class RotationTimeline:
                 # refreshes A4 or applies the C1 shred does not gain their stats.
                 mizuki_a4_active = mizuki_dreamdrifter_active and (t <= mizuki_a4_expiration)
                 c1_debuff_active = mizuki_c1_unlocked and (t <= mizuki_c1_debuff_expiration)
+
+                # C2's RES shred is refreshed while DDS is up, then allowed to run
+                # MIZUKI_C2_LINGER past her last DDS event instead of dying with it.
+                if mizuki_dreamdrifter_active:
+                    mizuki_c2_expiration = t + MIZUKI_C2_LINGER
+                mizuki_c2_active = (mizuki_dreamdrifter_active
+                                    or t <= mizuki_c2_expiration)
 
                 if char == "Mizuki":
                     # C1 Debuff Application on every skill hit during DDS
@@ -969,11 +1003,13 @@ class RotationTimeline:
                 # Inject Auditable States into Event Dict for UI / Console Table
                 event["dreamdrifter_state"] = "ON" if mizuki_dreamdrifter_active else "OFF"
                 event["mizuki_a4_state"] = "ON" if mizuki_a4_active else "OFF"
+                event["mizuki_c2_state"] = "ON" if mizuki_c2_active else "OFF"
                 event["vbtd_state"] = "ON" if vbtd_quill_active else "OFF"
                 event["c1_debuff_state"] = "ON" if c1_debuff_active else "OFF"
             else:
                 event["dreamdrifter_state"] = "OFF"
                 event["mizuki_a4_state"] = "OFF"
+                event["mizuki_c2_state"] = "OFF"
                 event["vbtd_state"] = "OFF"
                 event["c1_debuff_state"] = "OFF"
 
@@ -989,43 +1025,54 @@ class RotationTimeline:
                     return self._resolved_triggered_ability(
                         faruzan_pressurized_collapse, "Faruzan").hits[0]
 
-                # The burst CAST arms the 22s buff/shred windows before any hit, so
-                # the burst's own first hit is included.
+                # The burst CAST starts the device. Its pulse 0 lands on the cast, so
+                # the burst's own hit (which resolves after the marker) is already
+                # buffed and takes the first quill / collapse through the normal,
+                # cooldown-gated triggers below -- no special-casing here.
                 if is_cast and char == "Faruzan" and ability_name == "Elemental Burst":
-                    faruzan_buff_expiration = t + 22.0
-                    # Debuff "bigger number wins": the burst opens the full 22s window.
-                    old_debuff = faruzan_debuff_expiration if faruzan_debuff_expiration is not None else 0.0
-                    faruzan_debuff_expiration = max(old_debuff, t + 22.0)
-                    # CD measured FROM THE TRIGGER (same rule as every other proc).
-                    faruzan_collapse_cd_expires = t + FARUZAN_COLLAPSE_CD
-                    self._insert_triggered_hit_chrono(
-                        _collapse_hit(), event, t, faruzan_pressurized_collapse.name,
-                        start_index=i + 1, hit_name="Pressurized_Collapse", owner="Faruzan")
+                    faruzan_pulses = [t + FARUZAN_PULSE_INTERVAL * k
+                                      for k in range(FARUZAN_PULSE_COUNT)]
+                    faruzan_quills = 0
 
-                # Read the windows AFTER the cast arm above: the first hit is included.
+                # Land every pulse whose time has come (a long gap can consume
+                # several). Each pulse is a plain refresh: buff and shred to 4s from
+                # the pulse, and one quill in hand. Nothing stacks, so no "bigger
+                # number wins" bookkeeping is needed any more.
+                while faruzan_pulses and faruzan_pulses[0] <= t + _WINDOW_EPS:
+                    pulse_time = faruzan_pulses.pop(0)
+                    faruzan_buff_expiration = pulse_time + FARUZAN_EFFECT_WINDOW
+                    faruzan_debuff_expiration = pulse_time + FARUZAN_EFFECT_WINDOW
+                    faruzan_quills = 1
+
+                # Read the windows AFTER the pulses above: the first hit is included.
                 faruzan_debuff_active = (faruzan_debuff_expiration is not None) and (t <= faruzan_debuff_expiration)
                 faruzan_buff_active = (faruzan_buff_expiration is not None) and (t <= faruzan_buff_expiration)
 
-                # Pressurized Collapse refreshes the debuff by 4s, but never overrides
-                # a longer 22s window already in effect (bigger number priority).
+                # Pressurized Collapse also applies the shred: a plain 4s refresh.
                 if e_type == "HIT" and hit_name == "Pressurized_Collapse":
-                    old_debuff = faruzan_debuff_expiration if faruzan_debuff_expiration is not None else 0.0
-                    faruzan_debuff_expiration = max(old_debuff, t + 4.0)
+                    faruzan_debuff_expiration = t + FARUZAN_EFFECT_WINDOW
 
-                # 2. Insertion upon Passive Trigger during Buff Window
-                if faruzan_buff_active and e_type == "HIT" and hit_name != "Pressurized_Collapse":
+                # 2. Pressurized Collapse proc while the buff is up (3s CD from the
+                #    trigger). The CD alone prevents chaining, so a collapse hit may
+                #    trigger the next one.
+                if faruzan_buff_active and e_type == "HIT":
                     if t >= faruzan_collapse_cd_expires:
                         faruzan_collapse_cd_expires = t + FARUZAN_COLLAPSE_CD
                         self._insert_triggered_hit(
                             _collapse_hit(), event, t, faruzan_pressurized_collapse.name,
                             index=i + 1, hit_name="Pressurized_Collapse", owner="Faruzan")
 
-                # 3. Faruzan Quill: 32% of her BASE_ATK added to any ANEMO + STANDARD hit
-                #    from a buffed character (base = character+weapon, ignores atk% / flat).
+                # 3. Faruzan Quill: 32% of her BASE_ATK added to any ANEMO + STANDARD
+                #    hit by a buffed character (base = character+weapon, ignores atk% /
+                #    flat). Anyone counts, on or off field, herself included. A quill
+                #    is spent at most once per pulse and 0.8s apart.
                 if (e_type == "HIT" and faruzan_buff_active and element == "Anemo"
-                        and cat == ActionCategory.STANDARD_DMG and char == active_character):
-                    faruzan_quill = 0.32 * faruzan_base_atk
-                    event["quill_damage"] = event.get("quill_damage", 0.0) + faruzan_quill
+                        and cat == ActionCategory.STANDARD_DMG
+                        and faruzan_quills > 0
+                        and t >= faruzan_quill_cd_expires):
+                    faruzan_quills = 0
+                    faruzan_quill_cd_expires = t + FARUZAN_QUILL_CD
+                    event["quill_damage"] = event.get("quill_damage", 0.0) + 0.32 * faruzan_base_atk
 
                 # Buff stat effects (crit_dmg / anemo_bonus) apply only to ANEMO hits,
                 # so the buff state is shown as ON for Anemo-element events only.
@@ -1099,6 +1146,7 @@ class RotationTimeline:
                         "c1_empowered": current_c1_active,
                         "dreamdrifter_state": event.get("dreamdrifter_state", "OFF"),
                         "mizuki_a4_state": event.get("mizuki_a4_state", "OFF"),
+                        "mizuki_c2_state": event.get("mizuki_c2_state", "OFF"),
                         "vbtd_state": event.get("vbtd_state", "OFF"),
                         "c1_debuff_state": event.get("c1_debuff_state", "OFF"),
                         "faruzan_buff_state": event.get("faruzan_buff_state", "OFF"),
@@ -1157,7 +1205,8 @@ class RotationTimeline:
                                 "aether_c2_state": event.get("aether_c2_state", "OFF"),
                                 "marvelous_stacks": event.get("marvelous_stacks", 0),
                                 "hotf_state": event.get("hotf_state", "OFF"),
-                                "dreamdrifter_state": event.get("dreamdrifter_state", "OFF")
+                                "dreamdrifter_state": event.get("dreamdrifter_state", "OFF"),
+                                "mizuki_c2_state": event.get("mizuki_c2_state", "OFF")
                             }
                             insertion_offset = 3 if c1_debuff_active else 2
                             self.global_events.insert(i + insertion_offset, explosion_event)
@@ -1206,27 +1255,31 @@ class RotationTimeline:
 
             # C2 Enhanced state is resolved from the PRE-arm value, so the applying hit does
             # NOT benefit from a C2E it just triggered (the game deals damage first).
+            # Expired timers are pruned first: everything left is still live.
+            aether_c2_basic_until = {n: u for n, u in aether_c2_basic_until.items() if u > t}
+            aether_c2_enhanced_until = {n: u for n, u in aether_c2_enhanced_until.items() if u > t}
+            c2_holder = active_character if active_character not in (None, "None") else None
             c2_enh_on = (aether_c2_ok
-                         and aether_c2_basic_holder is not None
-                         and aether_c2_basic_holder == active_character
-                         and aether_c2_enhanced_holder == active_character)
+                         and c2_holder is not None
+                         and c2_holder in aether_c2_basic_until
+                         and c2_holder in aether_c2_enhanced_until)
 
-            if aether_c2_ok:
+            if aether_c2_ok and c2_holder is not None:
                 # C2 Basic arms for the ACTIVE character on a skill TICK (not the cast).
                 if e_type == "HIT" and char == "Aether" and ability_name == "Elemental Skill" and hit_name != "Skill_Initial":
-                    if active_character not in (None, "None"):
-                        aether_c2_basic_holder = active_character
+                    aether_c2_basic_until[c2_holder] = t + AETHER_C2_DURATION
 
-                # C2 Enhanced: Basic is on AND the active (holder) character deals
-                # Stellar DMG or triggers a swirl.
-                if aether_c2_basic_holder and aether_c2_basic_holder == active_character:
+                # C2 Enhanced: Basic is on AND that SAME character deals Stellar DMG
+                # or triggers a swirl. A swirl from another party member must not
+                # arm it for whoever happens to be on field.
+                if c2_holder in aether_c2_basic_until and char == c2_holder:
                     if (e_type == "HIT" and cat == ActionCategory.STELLAR_DMG) or is_stellar_swirl:
-                        aether_c2_enhanced_holder = aether_c2_basic_holder
+                        aether_c2_enhanced_until[c2_holder] = t + AETHER_C2_DURATION
 
             # Audit columns (always populated so the table stays column-stable).
             c2_basic_on = (aether_c2_ok
-                           and aether_c2_basic_holder is not None
-                           and aether_c2_basic_holder == active_character)
+                           and c2_holder is not None
+                           and c2_holder in aether_c2_basic_until)
             event["aether_c2_state"] = "ON" if c2_basic_on else "OFF"
             event["aether_c2_enhanced_state"] = "ON" if c2_enh_on else "OFF"
 
@@ -2013,7 +2066,6 @@ class RotationTimeline:
                 event["non_crit"] = dmg.get("non_crit", 0.0)
                 event["crit_damage"] = dmg.get("crit_damage", 0.0)
                 event["average_damage"] = dmg.get("average_damage", 0.0)
-                event["effective_average_damage"] = dmg.get("effective_average_damage", 0.0)
                 # Multiplier audit fields (None for Stellar Reaction / non-damage → "—").
                 event["base_damage"] = dmg.get("base_damage")
                 event["quills_total"] = dmg.get("quill_damage")
@@ -2036,7 +2088,6 @@ class RotationTimeline:
                 event["non_crit"] = None
                 event["crit_damage"] = None
                 event["average_damage"] = None
-                event["effective_average_damage"] = None
                 event["base_damage"] = None
                 event["quills_total"] = None
                 event["bonus_mult"] = None
@@ -2143,8 +2194,8 @@ class RotationTimeline:
         main_widths = [10, 8, 8, 36, 11, 24]
 
         # 2. Damage calcs category columns
-        dmg_headers = ["average_damage", "non_crit", "crit_damage", "effective_average_damage"]
-        dmg_widths = [12, 13, 16, 26]
+        dmg_headers = ["average_damage", "non_crit", "crit_damage"]
+        dmg_widths = [12, 13, 16]
 
         # 2b. Mults category columns (multiplier audit; "—" = not applicable)
         mult_headers = ["Base", "Quills", "Bonus", "Elev", "Crit", "DEF", "Res"]
@@ -2192,7 +2243,6 @@ class RotationTimeline:
             nc_str = f"{event['non_crit']:.1f}" if event.get("non_crit") is not None else "-"
             cd_str = f"{event['crit_damage']:.1f}" if event.get("crit_damage") is not None else "-"
             avg_str = f"{event['average_damage']:.1f}" if event.get("average_damage") is not None else "-"
-            eff_str = f"{event['effective_average_damage']:.1f}" if event.get("effective_average_damage") is not None else "-"
 
             def _f1(v):
                 return f"{v:.1f}" if v is not None else "--"
@@ -2216,7 +2266,6 @@ class RotationTimeline:
                 avg_str,
                 nc_str,
                 cd_str,
-                eff_str,
                 base_str,
                 q_str,
                 bonus_str,
