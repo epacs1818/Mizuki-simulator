@@ -28,6 +28,7 @@ from damage_calc import calculate_damage, DEFAULT_ENEMY_STATS
 from stats_calc import (
     build_initial_stats, apply_permanent_buffs, apply_weapon_party_stats,
     build_snapshot_stats, compute_final_stats, is_rv_mode, is_crit_rate_locked,
+    resolve_enemy_buffs,
 )
 from weapons import resolve_weapon_key, get_skill_cd_reset
 from characters import party_element_counts
@@ -2054,10 +2055,22 @@ class RotationTimeline:
                     party_stats_dict[cname] = self._with_engine_flags(
                         compute_final_stats(c_snap), c_data)
 
+                # Enemy RES shred is a DEBUFF on the enemy, resolved once for this
+                # hit event. Every damage path and every reaction contributor then
+                # reads the same effective enemy stats.
+                enemy_mods = resolve_enemy_buffs(
+                    event, self.party,
+                    char_initial_stats_map=self.char_initial_stats_map,
+                    active_character=active_char,
+                )
+                event_enemy_stats = dict(self.enemy_stats)
+                for stat, value in enemy_mods.items():
+                    event_enemy_stats[stat] = event_enemy_stats.get(stat, 0.0) + value
+
                 dmg = calculate_damage(
                     hit=event,
                     final_stats=final_stats,
-                    enemy_stats=self.enemy_stats,
+                    enemy_stats=event_enemy_stats,
                     quill_damage=event.get("quill_damage", 0.0),
                     char_level=char_level,
                     party_dict=party_stats_dict,

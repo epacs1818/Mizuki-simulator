@@ -131,23 +131,23 @@ def _trial_actions(spec: dict, trial_id: str) -> None:
     trial = spec["trials"].get(trial_id) or {}
     party = store.party_ids()
     columns = st.columns(4)
-    if columns[0].button("New trial", key="ed_new_trial", use_container_width=True):
+    if columns[0].button("New trial", key="ed_new_trial", width="stretch"):
         def make() -> None:
             store.select(mutations.new_trial(spec, "New trial",
                                              next(iter(spec["rotations"]), None), party))
         _apply(make, "New Trial added.")
-    if columns[1].button("Duplicate", key="ed_dup_trial", use_container_width=True,
+    if columns[1].button("Duplicate", key="ed_dup_trial", width="stretch",
                          disabled=not trial):
         def twin() -> None:
             new_id = mutations.duplicate(spec, "trials", trial_id)
             mutations.set_trial_party(spec, new_id, party)
             store.select(new_id)
         _apply(twin, "Trial duplicated.")
-    if columns[2].button("Delete", key="ed_del_trial", use_container_width=True,
+    if columns[2].button("Delete", key="ed_del_trial", width="stretch",
                          disabled=bool(trial.get("preset", True))):
         _apply(lambda: mutations.delete(spec, "trials", trial_id), "Trial deleted.")
     if columns[3].button("Create trial", key="ed_create_trial",
-                         use_container_width=True, type="primary", disabled=not trial,
+                         width="stretch", type="primary", disabled=not trial,
                          help="Publish this trial to the runner."):
         _apply(lambda: publish.publish(spec, trial_id),
                "Trial created and selected in the runner.")
@@ -185,7 +185,7 @@ def _trial_apply(spec: dict, trial_id: str) -> None:
     trial = spec["trials"].get(trial_id)
     if trial is None or trial.get("preset"):
         return
-    if not st.button("Apply changes", key="ed_apply_trial", use_container_width=True):
+    if not st.button("Apply changes", key="ed_apply_trial", width="stretch"):
         return
     suffix = "_" + trial_id
 
@@ -245,7 +245,7 @@ def _slot_list(spec: dict, trial_id: str) -> None:
                               format_func=lambda r: rotations[r]["name"],
                               key="ed_add_slot_pick_" + trial_id,
                               label_visibility="collapsed")
-    if adder.button("Add", key="ed_add_slot", use_container_width=True):
+    if adder.button("Add", key="ed_add_slot", width="stretch"):
         _try(lambda: mutations.add_slot(spec, trial_id, picked))
         st.rerun(scope="fragment")
 
@@ -328,18 +328,18 @@ def _rotation_actions(spec: dict, rotation_id: str) -> None:
     rotation = spec["rotations"].get(rotation_id) or {}
     party = store.party_ids()
     columns = st.columns(3)
-    if columns[0].button("New rotation", key="ed_new_rotation", use_container_width=True):
+    if columns[0].button("New rotation", key="ed_new_rotation", width="stretch"):
         def make() -> None:
             store.select_rotation(mutations.new_rotation(spec, "New rotation", party))
         _apply(make, "Rotation created.")
-    if columns[1].button("Duplicate", key="ed_dup_rotation", use_container_width=True,
+    if columns[1].button("Duplicate", key="ed_dup_rotation", width="stretch",
                          disabled=not rotation):
         def twin() -> None:
             new_id = mutations.duplicate(spec, "rotations", rotation_id)
             mutations.set_rotation_party(spec, new_id, party)
             store.select_rotation(new_id)
         _apply(twin, "Rotation duplicated.")
-    if columns[2].button("Delete", key="ed_del_rotation", use_container_width=True,
+    if columns[2].button("Delete", key="ed_del_rotation", width="stretch",
                          disabled=bool(rotation.get("preset", True))):
         _apply(lambda: mutations.delete(spec, "rotations", rotation_id), "Rotation deleted.")
 
@@ -361,7 +361,7 @@ def _rotation_apply(spec: dict, rotation_id: str) -> None:
     rotation = spec["rotations"].get(rotation_id)
     if rotation is None or rotation.get("preset"):
         return
-    if not st.button("Apply changes", key="ed_apply_rotation", use_container_width=True):
+    if not st.button("Apply changes", key="ed_apply_rotation", width="stretch"):
         return
 
     def apply() -> None:
@@ -416,7 +416,7 @@ def _block_list(spec: dict, rotation_id: str) -> None:
     picked = picker.selectbox("Add field sequence", options, format_func=label,
                               key="ed_add_block_pick_" + rotation_id,
                               label_visibility="collapsed")
-    if adder.button("Add", key="ed_add_block", use_container_width=True):
+    if adder.button("Add", key="ed_add_block", width="stretch"):
         _try(lambda: mutations.add_block(spec, rotation_id, picked))
         st.rerun(scope="fragment")
 
@@ -501,16 +501,16 @@ def _sequence_actions(spec: dict, sequence_id: str, owner: str) -> None:
     """New / Duplicate / Delete; a new sequence belongs to the character on the pills."""
     sequence = spec["field_seqs"].get(sequence_id) or {}
     columns = st.columns(3)
-    if columns[0].button("New sequence", key="ed_new_sequence", use_container_width=True):
+    if columns[0].button("New sequence", key="ed_new_sequence", width="stretch"):
         def make() -> None:
             store.select_sequence(mutations.new_sequence(spec, "New sequence", owner))
         _apply(make, "Field sequence created.")
-    if columns[1].button("Duplicate", key="ed_dup_sequence", use_container_width=True,
+    if columns[1].button("Duplicate", key="ed_dup_sequence", width="stretch",
                          disabled=not sequence):
         def twin() -> None:
             store.select_sequence(mutations.duplicate(spec, "field_seqs", sequence_id))
         _apply(twin, "Field sequence duplicated.")
-    if columns[2].button("Delete", key="ed_del_sequence", use_container_width=True,
+    if columns[2].button("Delete", key="ed_del_sequence", width="stretch",
                          disabled=bool(sequence.get("preset", True))):
         _apply(lambda: mutations.delete(spec, "field_seqs", sequence_id),
                "Field sequence deleted.")
@@ -542,7 +542,7 @@ def _sequence_apply(spec: dict, sequence_id: str) -> None:
     if sequence is None or sequence.get("preset"):
         return
     if not st.button("Apply changes", key="ed_apply_sequence",
-                     use_container_width=True):
+                     width="stretch"):
         return
 
     def apply() -> None:
@@ -606,7 +606,7 @@ def _placement_list(spec: dict, sequence_id: str) -> None:
                                                                  abilities[a]["category"]),
                               key="ed_add_placement_pick_" + sequence_id,
                               label_visibility="collapsed")
-    if adder.button("Add", key="ed_add_placement", use_container_width=True):
+    if adder.button("Add", key="ed_add_placement", width="stretch"):
         _try(lambda: mutations.add_placement(spec, sequence_id, picked))
         st.rerun(scope="fragment")
 

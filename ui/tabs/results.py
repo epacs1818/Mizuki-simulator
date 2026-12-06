@@ -102,7 +102,7 @@ def _render_dps_chart(entry: dict, analytics: dict, real_idx: int) -> None:
     st.plotly_chart(
         _dps_figure(grid, curve, duration=duration,
                     overall_dps=float(analytics.get("overall_dps") or 0.0)),
-        use_container_width=True,
+        width="stretch",
     )
 
 
@@ -141,7 +141,7 @@ def render() -> None:
                         st.rerun()
                 with col_info:
                     st.markdown("<br>", unsafe_allow_html=True)
-                    if st.button("Delete Entry", key=f"del_hist_{real_idx}", use_container_width=True):
+                    if st.button("Delete Entry", key=f"del_hist_{real_idx}", width="stretch"):
                         st.session_state["history"].pop(real_idx)
                         st.rerun()
 
@@ -229,7 +229,7 @@ def render() -> None:
                                 title="Damage by Element",
                                 hole=0.3
                             )
-                            st.plotly_chart(blend_chart(fig_elem), use_container_width=True)
+                            st.plotly_chart(blend_chart(fig_elem), width="stretch")
                             
                     with chart_col2:
                         hit_data = analytics.get("hit_type_breakdown", {})
@@ -240,7 +240,7 @@ def render() -> None:
                                 title="Damage by Hit Type",
                                 hole=0.3
                             )
-                            st.plotly_chart(blend_chart(fig_hit), use_container_width=True)
+                            st.plotly_chart(blend_chart(fig_hit), width="stretch")
                             
                     with chart_col3:
                         owner_data = analytics.get("owner_damage_share", {})
@@ -251,7 +251,7 @@ def render() -> None:
                                 title="Damage Share by Character (Excl. Reactions)",
                                 hole=0.3
                             )
-                            st.plotly_chart(blend_chart(fig_owner), use_container_width=True)
+                            st.plotly_chart(blend_chart(fig_owner), width="stretch")
 
                     st.markdown("---")
 

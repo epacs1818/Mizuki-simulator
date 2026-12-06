@@ -413,6 +413,6 @@ def render() -> None:
             st.button(
                 "Proceed to Enemy Configuration",
                 type="primary",
-                use_container_width=True,
+                width="stretch",
                 on_click=go_to_enemy_tab
             )

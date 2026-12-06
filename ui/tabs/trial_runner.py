@@ -63,7 +63,7 @@ def render():
 
         st.markdown("<br>", unsafe_allow_html=True)
 
-        if st.button("Run Trial Simulation", type="primary", key="run_trial_btn", use_container_width=True):
+        if st.button("Run Trial Simulation", type="primary", key="run_trial_btn", width="stretch"):
             # Rebuild the party from the current widgets: the confirmed party may be older
             # than the inputs (a gear or substat-standard change does not re-confirm
             # itself). Rebuilding is cheap; only the simulation is expensive.
@@ -130,7 +130,7 @@ def render():
         st.button(
             "View Simulation Results",
             type="primary",
-            use_container_width=True,
+            width="stretch",
             key="view_results_btn",
             on_click=go_to_results_tab,
             help="Go to the Simulation Results tab.",

@@ -58,6 +58,9 @@ def _target_applies(target: str, char_name: str, active_character: str,
         return char_name == active_character
     if t == "Others":
         return caster_name != char_name
+    if t == "Enemy":
+        # Enemy-targeted buffs are DEBUFFS resolved by resolve_enemy_buffs().
+        return False
     # Named target (e.g. "Mizuki")
     return char_name == t
 
@@ -371,7 +374,7 @@ def get_weapon_stat(weapon_base, stat_key, refinement=1):
 FLAG_TO_BUFFS = {
     # ---- Artifact / team-wide conditions -----------------------------------
     "vv_state": [
-        {"type": "constant",     "key": "Viridescent Venerer",          "target": "Party",  "caster": None},
+        {"type": "constant",     "key": "Viridescent Venerer Shred",    "target": "Enemy",  "caster": None},
     ],
     "instructor_state": [
         {"type": "constant",     "key": "Instructor",                    "target": "Party",  "caster": None},
@@ -391,9 +394,9 @@ FLAG_TO_BUFFS = {
         {"type": "constant",     "key": "Faruzan C6 Buff",               "target": "Party", "caster": "Faruzan", "min_constellation": 6},
         {"type": "non_constant", "key": "Faruzan C6 Anemo Bonus",        "target": "Party", "caster": "Faruzan", "min_constellation": 6},
     ],
-    # Faruzan debuff (anemo_shred) is party-wide for the duration of the debuff window.
+    # Faruzan debuff (anemo_shred) lands on the ENEMY for the debuff window.
     "faruzan_debuff_state": [
-        {"type": "constant",     "key": "Faruzan C6 Debuff",             "target": "Party", "caster": "Faruzan", "min_constellation": 6},
+        {"type": "constant",     "key": "Faruzan C6 Anemo Shred",        "target": "Enemy", "caster": "Faruzan", "min_constellation": 6},
     ],
 
     # ---- Aether C2 ---------------------------------------------------------
@@ -458,7 +461,7 @@ FLAG_TO_BUFFS = {
     # other DDS effect (the skill swirl bonus, the EM share, the C2 elemental
     # bonuses, C6 stellar crit) still ends with dreamdrifter_state.
     "mizuki_c2_state": [
-        {"type": "constant",     "key": "Mizuki C2",                     "target": "Party",  "caster": "Mizuki", "min_constellation": 2},
+        {"type": "constant",     "key": "Mizuki C2 Shred",               "target": "Enemy",  "caster": "Mizuki", "min_constellation": 2},
     ],
     "mizuki_a4_state": [
         {"type": "constant",     "key": "Mizuki A4",                     "target": "Mizuki", "caster": "Mizuki"},
@@ -646,7 +649,7 @@ FLAG_TO_BUFFS = {
     # C2 shred and C6 elevation share the exact same "shadow on field" condition,
     # so one timeline flag drives both (the C2 column keeps its own audit key).
     "odette_shadow_state": [
-        {"type": "constant",     "key": "Odette C2",                        "target": "Party",  "caster": "Odette", "min_constellation": 2},
+        {"type": "constant",     "key": "Odette C2 Shred",                  "target": "Enemy",  "caster": "Odette", "min_constellation": 2},
         {"type": "constant",     "key": "Odette C6 party",                  "target": "Others", "caster": "Odette", "min_constellation": 6},
         {"type": "constant",     "key": "Odette C6 self",                   "target": "Self",   "caster": "Odette", "min_constellation": 6},
     ],
@@ -1206,6 +1209,123 @@ def resolve_active_buffs(
                 add(dynamic_def["target_stat"], per_stack * stack_count)
 
     return applied_buffs
+
+
+# ---------------------------------------------------------------------------
+# resolve_enemy_buffs  –  enemy-targeted (debuff) resolution
+# ---------------------------------------------------------------------------
+
+def resolve_enemy_buffs(event_flags, party=None, *,
+                        char_initial_stats_map=None, active_character="",
+                        refinement=1):
+    """Collect every ENEMY-targeted buff into a flat {enemy_stat: total} dict.
+
+    Enemy-targeted buffs are debuffs: their stat keys (e.g. ``cryo_shred``) are
+    applied to the ENEMY, not to a party member. Resolution mirrors the gates
+    resolve_active_buffs applies (active flag, caster sentinels, constellation
+    limits, require_party, refinement) but skips the recipient-only filters,
+    because the enemy has no element or "active" state.
+
+    The timeline calls this once per hit event and folds the result into a copy
+    of the base enemy stats, so every damage path (and every stellar-reaction
+    contributor) reads the same effective RES.
+    """
+    party = party or {}
+    char_initial_stats_map = char_initial_stats_map or {}
+    enemy_stats = {}
+
+    def add(stat, value):
+        enemy_stats[stat] = enemy_stats.get(stat, 0.0) + value
+
+    hotf_holder = next(
+        (c for c, d in party.items()
+         if d.get("weapon") in ("Heart of the Furnace", "Heart Of The Furnace")
+         or d.get("artifact") in ("Heart of the Furnace", "Heart Of The Furnace")),
+        None,
+    )
+
+    def resolve_caster(caster_field):
+        if caster_field == "hotf_holder":
+            return hotf_holder
+        if caster_field == "user":
+            return None
+        if isinstance(caster_field, str) and caster_field.startswith("holder:"):
+            key = resolve_weapon_key(caster_field.split(":", 1)[1])
+            return next((c for c, d in party.items()
+                         if resolve_weapon_key(d.get("weapon")) == key
+                         or (d.get("artifact_set") or d.get("artifact")) == key), None)
+        return caster_field
+
+    def caster_refinement(name):
+        data = (party or {}).get(name) or {}
+        try:
+            return int(data.get("refinement", refinement) or refinement)
+        except (TypeError, ValueError):
+            return refinement
+
+    for flag_key, descriptors in FLAG_TO_BUFFS.items():
+        if flag_key == "always_on":
+            active = True
+        else:
+            flag_val = event_flags.get(flag_key)
+            active = flag_val not in (None, "OFF", 0, False)
+        if not active:
+            continue
+
+        for desc in descriptors:
+            if desc.get("target") != "Enemy":
+                continue
+            btype = desc["type"]
+            bkey = desc["key"]
+            caster = resolve_caster(desc.get("caster"))
+
+            min_c = desc.get("min_constellation")
+            max_c = desc.get("max_constellation")
+            if min_c is not None or max_c is not None:
+                gate_const = (party or {}).get(caster, {}).get("constellation", 0) if caster else 0
+                if min_c is not None and gate_const < int(min_c):
+                    continue
+                if max_c is not None and gate_const > int(max_c):
+                    continue
+            if desc.get("require_party") and caster not in (party or {}):
+                continue
+
+            buff_ref = caster_refinement(caster)
+
+            if btype == "constant":
+                buff_def = CONDITIONAL_CONSTANT_BUFFS.get(bkey) or {}
+                for stat, raw_val in buff_def.items():
+                    if stat in ("target", "caster"):
+                        continue
+                    add(stat, _get_refinement_val(raw_val, buff_ref))
+            elif btype == "non_constant":
+                buff_def = CONDITIONAL_NON_CONSTANT_BUFFS.get(bkey) or {}
+                target_stat = buff_def.get("target_stat")
+                if not target_stat:
+                    continue
+                basis_char = caster if caster in char_initial_stats_map else ""
+                add(target_stat, evaluate_dynamic_buff(
+                    buff_def,
+                    basis_stats=char_initial_stats_map.get(basis_char) or {},
+                    basis_char=basis_char,
+                    party=party,
+                    char_initial_stats_map=char_initial_stats_map,
+                    event_flags=event_flags,
+                    active_character=active_character,
+                    refinement=buff_ref,
+                ))
+            elif btype == "stack":
+                stack_count = int(event_flags.get(desc.get("stack_flag", flag_key), 0))
+                if stack_count <= 0:
+                    continue
+                buff_def = STACK_BUFFS.get(bkey)
+                if buff_def:
+                    for stat, raw_val_per_stack in buff_def.items():
+                        if stat in ("target", "caster"):
+                            continue
+                        add(stat, _get_refinement_val(raw_val_per_stack, buff_ref) * stack_count)
+
+    return enemy_stats
 
 
 # ---------------------------------------------------------------------------

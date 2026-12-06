@@ -111,7 +111,7 @@ def render() -> None:
                     st.button(
                         "Proceed to Rotation Setup", 
                         type="primary", 
-                        use_container_width=True, 
+                        width="stretch", 
                         key="proceed_to_rot", 
                         on_click=go_to_rotation_tab
                     )

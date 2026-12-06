@@ -26,7 +26,8 @@ CONDITIONAL_CONSTANT_BUFFS = {
         "crit_rate": 0.160,
         "stellar_bonus": 0.400,
     },
-    "Viridescent Venerer": {
+    # 4pc: the swirled element's RES on the ENEMY drops by 40% (a debuff).
+    "Viridescent Venerer Shred": {
         "cryo_shred": 0.40,
     },
     # Characters' Buffs
@@ -34,7 +35,8 @@ CONDITIONAL_CONSTANT_BUFFS = {
     "Mizuki A4": {
         "em": 100.0,
     },
-    "Mizuki C2": {
+    # C2: the ENEMY loses 20% PHEC + Anemo RES while Dreamdrifter is up (a debuff).
+    "Mizuki C2 Shred": {
         "pyro_shred":0.20,
         "hydro_shred":0.20,
         "cryo_shred":0.20,
@@ -57,8 +59,8 @@ CONDITIONAL_CONSTANT_BUFFS = {
     },
 
     #Odette
-    # C2: while the shadow is on field the party loses 20% Cryo/Anemo RES.
-    "Odette C2": {
+    # C2: while the shadow is on field the ENEMY loses 20% Cryo/Anemo RES (a debuff).
+    "Odette C2 Shred": {
         "cryo_shred": 0.20,
         "anemo_shred": 0.20,
     },
@@ -83,7 +85,8 @@ CONDITIONAL_CONSTANT_BUFFS = {
     "Faruzan C6 Buff":{
         "anemo_crit_dmg": 0.400,
     },
-    "Faruzan C6 Debuff":{
+    # C6: the ENEMY loses 30% Anemo RES for 4s (refreshed by each device pulse).
+    "Faruzan C6 Anemo Shred":{
         "anemo_shred": 0.30,
     },
     

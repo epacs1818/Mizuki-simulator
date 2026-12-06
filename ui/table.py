@@ -6,7 +6,7 @@ import buff_registry
 from ui.editors import BUFF_GROUP_TAG, buff_is_active
 
 
-TEXT_COLUMNS = ("Active", "Owner", "Action", "Reaction")
+TEXT_COLUMNS = ("Active", "Owner", "Action", "Category", "Element", "Reaction")
 
 # The engine writes "-" / "None" / "" for "nothing here". The table treats those as
 # MISSING so that the dataframe renders them with the ONE placeholder the app sets
@@ -21,6 +21,31 @@ def _text(value):
         return None
     text = str(value).strip()
     return None if text in EMPTY_TEXT else text
+
+
+def _category_label(value):
+    """Damage category as one word: Standard / Stellar / Reaction, or None.
+
+    The engine stores an ActionCategory enum (or its value on older rows), so an
+    enum is unwrapped first. "Reaction" is checked before "Stellar" because a
+    STELLAR_REACTION row's text contains both words. None means "no damage
+    category" (swap / cast / proc), which the dataframe renders with its
+    placeholder ("-") instead of a literal string.
+    """
+    if value is None:
+        return None
+    text = getattr(value, "value", value)
+    text = str(text).strip()
+    if not text or text in EMPTY_TEXT:
+        return None
+    upper = text.upper()
+    if "REACTION" in upper:
+        return "Reaction"
+    if "STELLAR" in upper:
+        return "Stellar"
+    if "STANDARD" in upper:
+        return "Standard"
+    return None
 
 
 def _number(value):
@@ -67,7 +92,7 @@ def _buff_cell(value):
 
 def build_timeline_dataframe(timeline_events, party=None):
     """Flat audit table ordered by block:
-        time -> description (active/owner/action) -> reaction (app/aura/reaction)
+        time -> description (active/owner/action/category/element) -> reaction (app/aura/reaction)
         -> stats (HP/ATK/DEF/EM/CR/CD) -> multipliers -> output damage -> buffs.
 
     Buff columns come from buff_registry: only effects whose owner character,
@@ -76,7 +101,8 @@ def build_timeline_dataframe(timeline_events, party=None):
 
     Every NUMERIC column is built as a number (float, nullable boolean for ON/OFF
     flags, nullable Int64 for stack counters), so sorting a column in st.dataframe
-    sorts values instead of text. Only Active / Owner / Action / Reaction stay text,
+    sorts values instead of text. Only Active / Owner / Action / Category / Element /
+    Reaction stay text,
     and the engine's "-" / "None" / "" sentinels are stored as missing (None / NaN)
     so the dataframe renders every empty cell with its own placeholder (results.py
     passes placeholder="-"). Units and decimals ("1U", "1.20U", "12.345s") are
@@ -102,6 +128,10 @@ def build_timeline_dataframe(timeline_events, party=None):
         row["Active"] = _text(event.get("active_character"))
         row["Owner"] = _text(event.get("character"))
         row["Action"] = _text(event.get("action"))
+        # Damage category and element sit right after the action, so a row's kind
+        # of damage is visible without scrolling to the reaction block.
+        row["Category"] = _category_label(event.get("category"))
+        row["Element"] = _text(event.get("element"))
         # Aura comes BEFORE the elemental application it reacts with: it is the state
         # the hit was resolved against, so it only changes on the following row.
         # Both gauges are stored in U; the column formats put the "U" back on screen.

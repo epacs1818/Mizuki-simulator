@@ -54,7 +54,7 @@ def render_build_io_panel(key_prefix: str = "config", sync_editor: bool = False)
             key=f"{key_prefix}_export",
             help="Party, gear, enemy, custom trials, rotations, sequences, "
                  "ability timings and the selected trial.",
-            use_container_width=True,
+            width="stretch",
         )
         if sync_editor:
             st.caption("Everything in the editor is included - unpublished drafts are "

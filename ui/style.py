@@ -29,7 +29,7 @@ def page_css() -> str:
 
 AUDIT_BLOCKS = {
     "time": {"Time (s)"},
-    "desc": {"Active", "Owner", "Action"},
+    "desc": {"Active", "Owner", "Action", "Category", "Element"},
     "reaction": {"Elemental App", "Aura", "Reaction"},
     "stats": {"HP", "ATK", "DEF", "EM", "CR%", "CD%", "CV"},
     "mult": {"Base DMG", "Quills", "Bonus Mult", "Elev Mult", "Crit Mult", "DEF Mult", "Res Mult"},
@@ -57,6 +57,14 @@ AUDIT_COLUMN_CONFIG = {
     "Action": st.column_config.TextColumn(
         "Action", help="Hit / ability name, or the audit row (swap, proc).",
         pinned=True),
+    "Category": st.column_config.TextColumn(
+        "Category",
+        help="Damage category: Standard / Stellar / Reaction (blank for "
+             "non-damage rows)."),
+    "Element": st.column_config.TextColumn(
+        "Element",
+        help="Element of the damage (Cryo, Anemo, ... or Physical); blank when "
+             "there is none."),
     "Aura": st.column_config.NumberColumn(
         "Aura", format="%.2f U",
         help="Cryo aura on the target *before* this hit applies its element."),
@@ -82,21 +90,25 @@ AUDIT_COLUMN_CONFIG = {
         "CV", format="%.1f", help="Crit Value = 2 x CR + CD."),
     "Base DMG": st.column_config.NumberColumn(
         "Base DMG", format="%.1f",
-        help="Scaling stat x motion value, before any multiplier."),
+        help="Scaling stat x motion value, before any multiplier. Reactions show "
+             "the weighted effective base (no-crit elevation correction)."),
     "Quills": st.column_config.NumberColumn(
         "Quills", format="%.1f",
         help="Flat damage this hit adds outside its own multipliers: Faruzan quill, "
-             "Mizuki C1 quill, Mizuki VBTD quill. Reactions show the C1 quill added "
-             "once after the contributor shares."),
+             "Mizuki C1 quill, Mizuki VBTD quill. Reactions add the flat quill to "
+             "every share before elevation/crit; the column shows quill x sum(weights)."),
     "Bonus Mult": st.column_config.NumberColumn(
         "Bonus Mult", format="%.3f",
-        help="Element / attack-type / stellar bonus multiplier (quills excluded)."),
+        help="Element / attack-type / stellar bonus multiplier (quills excluded). "
+             "Reactions show the base-weighted effective bonus."),
     "Elev Mult": st.column_config.NumberColumn(
         "Elev Mult", format="%.3f",
-        help="Elevation multiplier - stellar damage only, never reactions."),
+        help="Elevation multiplier - stellar damage only. Reactions show the "
+             "share-weighted average elevation."),
     "Crit Mult": st.column_config.NumberColumn(
         "Crit Mult", format="%.3f",
-        help="Expected crit multiplier (1 + CR x CD at this instant)."),
+        help="Expected crit multiplier (1 + CR x CD at this instant). Reactions "
+             "show expected / no-crit damage: the team crit uplift, reordering included."),
     "DEF Mult": st.column_config.NumberColumn(
         "DEF Mult", format="%.3f", help="Enemy DEF mitigation (standard damage only)."),
     "Res Mult": st.column_config.NumberColumn(
