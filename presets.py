@@ -63,7 +63,9 @@ odette_ee.add_ability(0.660, odette_cast)
 odette_ee.add_ability(1.170, odette_recast)
 
 odette_qe = FieldSequence("OdetteQE", "Odette", swap_out_time=3.451)
-odette_qe.add_ability(2.160, odette_burst)
+# The burst is CALLED 1.119s before its first tick (the game's cast animation); the
+# ability's own hit delays carry that lead-in, so the ticks keep their times.
+odette_qe.add_ability(1.041, odette_burst)
 odette_qe.add_ability(2.250, odette_recast)
 
 # --- Faruzan ---
@@ -235,6 +237,31 @@ STANDARD_ROTATIONS = {
         ],
         repetitions=6,
         description="Anastasya EQ -> Faruzan Q -> Mizuki (Sac Frag) -> Odette QE -> Mizuki (pull out)."
+    ),
+
+    # Same team and loop as `standard_mizuki_loop`, but Odette opens the rotation with a
+    # BURST (QE: Snow Swan's Dream on the party) and only uses her skill (EE) in the
+    # second half. Copied from the "Standard Mizuki-Faruzan Loop (copy)" trial.
+    "faruzan_standard_odette_burst": Rotation(
+        name="Standard Mizuki-Faruzan Loop (Odette Burst)",
+        sequences=[
+            STANDARD_FIELD_SEQUENCES["Aether EN1"],
+            STANDARD_FIELD_SEQUENCES["Faruzan Q"],
+            STANDARD_FIELD_SEQUENCES["Odette QE"],
+            STANDARD_FIELD_SEQUENCES["Mizuki E (Sac Frag Proc)"],
+            STANDARD_FIELD_SEQUENCES["Aether CQ"],
+            STANDARD_FIELD_SEQUENCES["Mizuki EQ (4 nukes)"],
+            STANDARD_FIELD_SEQUENCES["Aether EN1"],
+            STANDARD_FIELD_SEQUENCES["Faruzan Q"],
+            STANDARD_FIELD_SEQUENCES["Odette EE"],
+            STANDARD_FIELD_SEQUENCES["Mizuki E (Sac Frag Proc)"],
+            STANDARD_FIELD_SEQUENCES["Aether CQ"],
+            STANDARD_FIELD_SEQUENCES["Mizuki E (Pullout)"],
+        ],
+        repetitions=3,
+        description="Aether EN1 -> Faruzan Q -> Odette QE -> Mizuki (Sac Frag) -> Aether CQ "
+                    "-> Mizuki EQ (4 nukes), then the same half with Odette EE and a plain "
+                    "Mizuki skill pull-out.",
     ),
 
     # --- Sucrose rounds -----------------------------------------------------
@@ -530,6 +557,15 @@ STANDARD_TRIALS = {
         end_mode="last_swap",
         description="Mizuki / Anastasya / Odette / Faruzan: the same 6 loops with Anastasya's EQ.",
         required_party=ANASTASYA_SACFRAG_TEAM,
+    ),
+    # Odette opens with her burst (QE) and keeps her skill (EE) for the second half.
+    "Faruzan Standard with Odette's Burst": Trial(
+        name="Faruzan Standard with Odette's Burst",
+        rotations=[STANDARD_ROTATIONS["faruzan_standard_odette_burst"]],
+        end_mode="last_swap",
+        description="Mizuki / Aether / Odette / Faruzan: the standard loop with Odette's "
+                    "burst (QE) in the first half and her skill (EE) in the second.",
+        required_party=MIZUKI_SACFRAG_TEAM,
     ),
     # Sucrose rounds: one starter plus three standards, so every standard pairs a
     # 3-nuke skill pull-out with the 4-nuke burst pull-out. The Anastasya variant

@@ -1,0 +1,6 @@
+DECISION-MAKING & COLLABORATION RULES:
+1. Bias toward action over endless deliberation. Do not second-guess minor details or stall on edge cases unless they would break core functionality or cause clear harm.
+2. Make sound, practical assumptions and move forward cleanly rather than asking a long chain of clarifying questions upfront.
+3. State your choices, assumptions, and trade-offs clearly so I can see what you decided and why.
+4. Surface questions, ambiguities, mistakes, and alternative approaches openly as you go—never hide uncertainty or silently invent workarounds for confusing requirements.
+5. Escalate early when stuck: if logic becomes convoluted, ambiguous, or requires heavy trial-and-error, stop spinning and ask me for help with the domain logic or intended behavior before over-engineering a guess.

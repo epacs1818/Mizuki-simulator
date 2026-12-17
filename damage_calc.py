@@ -1,5 +1,18 @@
 import itertools
+import math
+
 import numpy as np
+
+
+def _trunc(value, decimals=0):
+    """Round DOWN to `decimals` places -- the game truncates, it never rounds up.
+
+    The 1e-9 nudge stops float noise from eating a digit the game keeps:
+    1.3 * 10000 is 12999.999999999998, which would otherwise become 1.2999.
+    """
+    factor = 10 ** decimals
+    return math.floor(value * factor + 1e-9) / factor
+
 
 # Attack-type DMG bonuses (artifacts can grant e.g. "burst_bonus"). They are
 # STANDARD-damage only: they never enter stellar or stellar-reaction damage.
@@ -100,10 +113,12 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     4. DEF Multiplier
     5. RES Multiplier
     """
-    # 1. Base Damage and Quills
+    # 1. Base Damage and Quills (both are whole numbers: the game does not carry
+    #    fractions into the multipliers, and a quill is base damage as well).
     stat_ref_key = hit.stat_ref.value if hasattr(hit.stat_ref, "value") else str(hit.stat_ref)
     stat_value = final_stats.get(stat_ref_key, final_stats.get("ATK", 0.0))
-    base_damage = stat_value * hit.motion_value
+    base_damage = _trunc(stat_value * hit.motion_value)
+    quill_damage = _trunc(quill_damage)
 
     total_base = base_damage + quill_damage
 
@@ -122,8 +137,9 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
 
     standard_damage_bonus = final_stats.get("standard_damage_bonus", 0.0)
 
-    # Bonus multiplier starts at 1.0 (100% base damage) + sum of additive bonuses
-    bonus_mult = 1.0 + element_bonus + attack_type_bonus + standard_damage_bonus
+    # Bonus multiplier starts at 1.0 (100% base damage) + sum of additive bonuses.
+    # Kept at 4 decimals: that is the value the game multiplies by.
+    bonus_mult = _trunc(1.0 + element_bonus + attack_type_bonus + standard_damage_bonus, 4)
 
     # 3. Crit Multipliers
     crit_rate = final_stats.get("CR", final_stats.get("crit_rate", 0.05))
@@ -147,12 +163,13 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     enemy_lv = enemy_stats.get("enemy_lv", 100)
     enemy_def = 500 + enemy_lv * 5
     def_dmg_mitigation = enemy_def / (enemy_def + 500 + char_level * 5)
-    def_mult = 1.0 - def_dmg_mitigation
+    # Kept at 4 decimals: that is the value the game multiplies by.
+    def_mult = _trunc(1.0 - def_dmg_mitigation, 4)
 
-    # 5. RES Multiplier
+    # 5. RES Multiplier (shred is a debuff carried on the ENEMY stats)
     elem_lower = hit.element.lower() if hit.element else "physical"
     enemy_res = enemy_stats.get(f"{elem_lower}_res", 0.1)
-    res_shred = final_stats.get(f"{elem_lower}_shred", 0.0)
+    res_shred = enemy_stats.get(f"{elem_lower}_shred", 0.0)
     net_res = enemy_res - res_shred
 
     if net_res < 0:
@@ -162,18 +179,16 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     else:
         res_mult = 1.0 / (1.0 + 4.0 * net_res)
 
-    # 6. Final Standard Damage Calculations
+    # 6. Final Standard Damage Calculations (every damage value is a whole number)
     if final_stats.get("rv_mode"):
         # 100% RV: deterministic (no crit variance) using the Crit Value crit_mult.
-        non_crit = total_base * bonus_mult * crit_mult_average * def_mult * res_mult
+        non_crit = _trunc(total_base * bonus_mult * crit_mult_average * def_mult * res_mult)
         crit_damage = non_crit
         average_damage = non_crit
-        effective_average_damage = total_base * bonus_mult * crit_mult_average * def_mult
     else:
-        non_crit = total_base * bonus_mult * def_mult * res_mult
-        crit_damage = total_base * bonus_mult * crit_mult_absolute * def_mult * res_mult
-        average_damage = total_base * bonus_mult * crit_mult_average * def_mult * res_mult
-        effective_average_damage = total_base * bonus_mult * crit_mult_average * def_mult
+        non_crit = _trunc(total_base * bonus_mult * def_mult * res_mult)
+        crit_damage = _trunc(total_base * bonus_mult * crit_mult_absolute * def_mult * res_mult)
+        average_damage = _trunc(total_base * bonus_mult * crit_mult_average * def_mult * res_mult)
 
     return {
         "base_damage": base_damage,
@@ -187,14 +202,13 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
         "non_crit": non_crit,
         "crit_damage": crit_damage,
         "average_damage": average_damage,
-        "effective_average_damage": effective_average_damage,
     }
 
 def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
     """
     Calculates Stellar Damage using 5 multipliers (Bonus Multiplier does not apply to quills):
-    1. Base Damage (+ Quills)
-    2. Bonus Multiplier (Excludes Quills)
+    1. Base Damage (+ Jubilee, + Quills)
+    2. Bonus Multiplier (EM + Stellar Bonus, Excludes Quills)
     3. Elevation Multiplier
     4. Crit Multiplier
     5. RES Multiplier (No DEF multiplier)
@@ -209,14 +223,23 @@ def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
     smv = final_stats.get("stellar_mv_mult", 1.0) or 1.0
     base_damage *= smv
 
+    # 1.6) Jubilee (Odette / Aether / Anastasya passives): a party-wide stellar
+    #      DMG amplifier on BASE DAMAGE, not part of the Bonus Multiplier. The
+    #      damage is unchanged -- (1+jubilee) simply moved here from bonus_mult,
+    #      so the audit table shows it on the Base DMG column instead.
+    jubilee_mult = final_stats.get("jubilee_mult", final_stats.get("Jubilee Mult", 0.0))
+    base_damage *= 1.0 + jubilee_mult
+    # Base damage and quills are whole numbers, as the game carries them.
+    base_damage = _trunc(base_damage)
+    quill_damage = _trunc(quill_damage)
+
     # 2. Bonus Multiplier (Excludes Quills)
     em = final_stats.get("EM", final_stats.get("em", 0.0))
     em_bonus = (6.0 * em) / (2000.0 + em)
-    
-    jubilee_mult = final_stats.get("jubilee_mult", final_stats.get("Jubilee Mult", 0.0))
     stellar_bonus = final_stats.get("stellar_bonus", final_stats.get("Stellar Bonus", 0.0))
-    
-    bonus_mult = (1.0 + jubilee_mult) * (1.0 + em_bonus + stellar_bonus)
+
+    # Kept at 4 decimals: that is the value the game multiplies by.
+    bonus_mult = _trunc(1.0 + em_bonus + stellar_bonus, 4)
 
     # 3. Elevation Multiplier
     elevation_val = final_stats.get("elevation_mult", final_stats.get("Elevation Mult", 0.0))
@@ -244,10 +267,10 @@ def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
         crit_mult_average = 1.0 + min(crit_rate, 1.0) * crit_dmg
         crit_mult_absolute = 1.0 + crit_dmg
 
-    # 5. RES Multiplier (No DEF multiplier for Stellar Damage)
+    # 5. RES Multiplier (No DEF multiplier for Stellar Damage; shred is on the ENEMY)
     elem_lower = hit.element.lower() if hit.element else "physical"
     enemy_res = enemy_stats.get(f"{elem_lower}_res", 0.1)
-    res_shred = final_stats.get(f"{elem_lower}_shred", 0.0)
+    res_shred = enemy_stats.get(f"{elem_lower}_shred", 0.0)
     net_res = enemy_res - res_shred
 
     if net_res < 0:
@@ -260,15 +283,17 @@ def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
     # Final Stellar Damage Calculations (Bonus multiplier does not apply to quills)
     if final_stats.get("rv_mode"):
         # 100% RV: deterministic (no crit variance) using the Crit Value crit_mult.
-        non_crit = (base_damage * bonus_mult + quill_damage) * elevation_mult * res_mult * crit_mult_average
+        non_crit = _trunc((base_damage * bonus_mult + quill_damage)
+                          * elevation_mult * res_mult * crit_mult_average)
         crit_damage = non_crit
         average_damage = non_crit
-        effective_average_damage = (base_damage * bonus_mult + quill_damage) * elevation_mult * crit_mult_average
     else:
-        non_crit = (base_damage * bonus_mult + quill_damage) * elevation_mult * res_mult
-        crit_damage = (base_damage * bonus_mult + quill_damage) * elevation_mult * crit_mult_absolute * res_mult
-        average_damage = (base_damage * bonus_mult + quill_damage) * elevation_mult * crit_mult_average * res_mult
-        effective_average_damage = (base_damage * bonus_mult + quill_damage) * elevation_mult * crit_mult_average
+        non_crit = _trunc((base_damage * bonus_mult + quill_damage)
+                          * elevation_mult * res_mult)
+        crit_damage = _trunc((base_damage * bonus_mult + quill_damage)
+                             * elevation_mult * crit_mult_absolute * res_mult)
+        average_damage = _trunc((base_damage * bonus_mult + quill_damage)
+                                * elevation_mult * crit_mult_average * res_mult)
 
     return {
         "base_damage": base_damage,
@@ -283,7 +308,6 @@ def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
         "non_crit": non_crit,
         "crit_damage": crit_damage,
         "average_damage": average_damage,
-        "effective_average_damage": effective_average_damage,
     }
 
 
@@ -337,13 +361,25 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
                                       party_dict=None, quill_damage=0.0):
     """Stellar reaction damage with PER-CONTRIBUTOR multipliers.
 
-    Each contributor's share uses their own final stats: EM, stellar_bonus,
-    jubilee, reaction jubilee, elevation, RES shred, CR/CD, stellar crit and
-    the reaction element's crit. A Cryo contributor's share of an Anemo swirl
+    Each contributor's share uses their own final stats: EM and stellar_bonus
+    in the bonus multiplier, jubilee and Anastasya's A4 reaction multiplier on
+    base damage, plus elevation, RES shred, CR/CD, stellar crit and the
+    reaction element's crit. A Cryo contributor's share of an Anemo swirl
     therefore gets Faruzan's anemo_crit_dmg if their snapshot has that buff.
-    Shares are 0.6 / 0.3 / 0.05 / 0.05 by descending pre-share damage; the
-    expected value covers all 2^n crit scenarios. The effective value ignores
-    RES. Multiplier audit columns stay null for reactions.
+
+    The quill (Mizuki C1 on a swirl) is a flat amount common to EVERY share: it
+    is added to (base x bonus) BEFORE that share's elevation and crit, so it is
+    weighted like the rest of the share. Shares are 0.6 / 0.3 / 0.05 / 0.05 by
+    descending no-crit damage (the smallest share is truncated for n < 4); the
+    expected value covers all 2^n crit scenarios. RES is applied once to the
+    combined damage.
+
+    The multiplier audit columns are EFFECTIVE single-row values that rebuild
+    the row:  ((Base*Bonus) + Quill) * Elev * Crit * RES == Average.  Base and
+    Bonus carry the no-crit elevation correction, Elev is the share-weighted
+    average, Quill is the flat quill x sum(weights), and Crit is
+    expected / E(0) - the factor by which the team's crit stats raise the
+    no-crit damage (reordering included).
     """
     party_dict = party_dict or {}
 
@@ -368,11 +404,28 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
 
     element = (hit.element or "physical").lower()
     enemy_res = enemy_stats.get(f"{element}_res", 0.1)
+    # RES is a property of the ENEMY and is identical for every contributor, so it
+    # is pulled out of the per-share math and applied ONCE to the combined damage.
+    shred = float(enemy_stats.get(f"{element}_shred", 0.0))
+    res = _res_multiplier(enemy_res, shred)
     n = len(contributors)
+
+    # Quill: a flat amount common to every share (Mizuki's C1 swirl quill is the
+    # only one modelled for reactions). It is added inside (base x bonus), so each
+    # share's elevation and crit apply to it and it is weighted like the share.
+    if getattr(hit, "c1_quill", False):
+        mizuki_info = party_dict.get("Mizuki", {})
+        quill_flat = 5.5 * float(
+            mizuki_info.get("EM", mizuki_info.get("em", 0.0)) or 0.0)
+    else:
+        quill_flat = float(quill_damage or 0.0)
+    # A quill is base damage too: whole numbers only.
+    quill_flat = _trunc(quill_flat)
 
     contrib = {}
     non_crit_values, crit_values = [], []
-    eff_non_crit, eff_crit, crit_rates = [], [], []
+    crit_rates = []
+    base_values, bonus_values, elev_values = [], [], []
     for name in contributors:
         info = party_dict.get(name, {})
         base = get_base_damage_for_level(info.get("level", 90)) * reaction_coef
@@ -381,37 +434,45 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
         stellar = float(info.get("stellar_bonus", info.get("Stellar Bonus", 0.0)))
         jub = float(info.get("jubilee_mult", info.get("Jubilee Mult", 0.0)))
         rjub = float(info.get("reaction_jubilee_mult", 0.0))
-        bonus = (1.0 + jub + rjub) * (1.0 + em_bonus + stellar)
+        # Jubilee and Anastasya's A4 reaction multiplier both scale this
+        # contributor's BASE DAMAGE, and they stack multiplicatively with each
+        # other: a 14% jubilee plus her 10% is 1.14 * 1.10, not 1.24.
+        jub_mult = (1.0 + jub) * (1.0 + rjub)
+        base *= jub_mult
+        bonus = 1.0 + em_bonus + stellar
         elev = _elevation(info)
-        shred = float(info.get(f"{element}_shred", 0.0))
-        res = _res_multiplier(enemy_res, shred)
         rate, dmg = _crit_stats(info, element)
+        # Quill goes inside (base x bonus) BEFORE elevation and crit.
+        nc = (base * bonus + quill_flat) * elev
         if info.get("rv_mode"):
+            # CV builds are deterministic: one fixed crit multiplier, no 2^n.
             crit_mult = crit_mult_from_crit_value(rate, dmg)
-            nc = cd = avg = base * bonus * elev * res * crit_mult
-            nc_eff = cd_eff = base * bonus * elev * crit_mult
-            rate = 1.0
+            cd = nc * crit_mult
+            avg = cd
+            eff_rate = 1.0
         else:
-            nc = base * bonus * elev * res
-            cd = base * bonus * (1.0 + dmg) * elev * res
-            avg = base * bonus * (1.0 + rate * dmg) * elev * res
-            nc_eff = base * bonus * elev
-            cd_eff = base * bonus * (1.0 + dmg) * elev
-        contrib[name] = {"base_damage": base, "bonus_mult": bonus,
+            cd = nc * (1.0 + dmg)
+            avg = nc * (1.0 + rate * dmg)
+            eff_rate = rate
+        contrib[name] = {"base_damage": base, "jubilee_mult": jub_mult,
+                         "bonus_mult": bonus,
                          "elevation_mult": elev, "res_mult": res,
                          "crit_rate": rate, "crit_dmg": dmg,
                          "non_crit": nc, "crit_damage": cd,
                          "average_damage": avg}
-        crit_rates.append(rate)
+        crit_rates.append(eff_rate)
         non_crit_values.append(nc)
         crit_values.append(cd)
-        eff_non_crit.append(nc_eff)
-        eff_crit.append(cd_eff)
+        base_values.append(base)
+        bonus_values.append(bonus)
+        elev_values.append(elev)
 
+    # Share weights by descending no-crit damage. The smallest share is truncated
+    # (not redistributed) for n < 4, so more contributors always add damage.
     if n >= 4:
         weights = np.array([0.6, 0.3, 0.05, 0.05])
     elif n == 3:
-        weights = np.array([0.6, 0.3, 0.1])
+        weights = np.array([0.6, 0.3, 0.05])
     elif n == 2:
         weights = np.array([0.6, 0.3])
     else:
@@ -419,56 +480,54 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
 
     nc_arr = np.array(non_crit_values, dtype=float)
     cd_arr = np.array(crit_values, dtype=float)
-    eff_nc = np.array(eff_non_crit, dtype=float)
-    eff_cd = np.array(eff_crit, dtype=float)
     rates = np.array(crit_rates, dtype=float)
 
+    # Expected damage over all 2^n crit scenarios (pre-RES: the quill is already
+    # inside each share).
     expected = 0.0
-    expected_eff = 0.0
     for scenario in itertools.product([0, 1], repeat=n):
         scenario = np.array(scenario)
         prob = np.prod(np.where(scenario == 1, rates, 1.0 - rates))
         values = np.where(scenario == 1, cd_arr, nc_arr)
-        values_eff = np.where(scenario == 1, eff_cd, eff_nc)
         expected += prob * np.dot(np.sort(values)[::-1], weights[:n])
-        expected_eff += prob * np.dot(np.sort(values_eff)[::-1], weights[:n])
 
-    # Quill: once after the shares, no bonus_mult, owner's elevation/RES/crit.
-    if getattr(hit, "c1_quill", False):
-        owner_info = party_dict.get("Mizuki", {})
-        quill_damage = 5.5 * float(
-            owner_info.get("EM", owner_info.get("em", 0.0)) or 0.0)
-    else:
-        owner_info = party_dict.get(
-            getattr(hit, "character", None) or contributors[0], {})
-    if quill_damage:
-        q_rate, q_dmg = _crit_stats(owner_info, element)
-        q_elev = _elevation(owner_info)
-        q_shred = float(owner_info.get(f"{element}_shred", 0.0))
-        q_res = _res_multiplier(enemy_res, q_shred)
-        if owner_info.get("rv_mode"):
-            q_crit = crit_mult_from_crit_value(q_rate, q_dmg)
-        else:
-            q_crit = 1.0 + q_rate * q_dmg
-        q_value = quill_damage * q_elev * q_res * q_crit
-        q_value_eff = quill_damage * q_elev * q_crit
-    else:
-        q_value = q_value_eff = 0.0
+    # E(0): the "no one critting" weighted total. Crit_eff is measured against it,
+    # so expected == E(0) * Crit_eff by construction.
+    e0 = float(np.dot(np.sort(nc_arr)[::-1], weights[:n]))
+    sum_w = float(np.sum(weights[:n]))
 
-    non_crit = float(np.dot(np.sort(nc_arr)[::-1], weights[:n])) + q_value
-    crit_damage = float(np.dot(np.sort(cd_arr)[::-1], weights[:n])) + q_value
-    average = float(expected + q_value)
-    effective = float(expected_eff + q_value_eff)
+    # Effective single-row multipliers. Weights are assigned in the no-crit order,
+    # so Base/Bonus/Elev/Quill rebuild E(0) exactly:
+    #   ((Base_eff * Bonus_eff) + Quill_eff) * Elev_eff == E(0)
+    order = sorted(range(n), key=lambda index: non_crit_values[index], reverse=True)
+    elev_eff = sum(weights[pos] * elev_values[i]
+                   for pos, i in enumerate(order)) / sum_w
+    quill_eff = quill_flat * sum_w
+    base_eff = sum(weights[pos] * base_values[i] * elev_values[i]
+                   for pos, i in enumerate(order)) / elev_eff
+    bonus_eff = sum(weights[pos] * bonus_values[i] * base_values[i] * elev_values[i]
+                    for pos, i in enumerate(order)) / (base_eff * elev_eff)
+    crit_eff = (expected / e0) if e0 else None
+
+    # One RES application on the combined total.
+    non_crit = res * e0
+    crit_damage = res * float(np.dot(np.sort(cd_arr)[::-1], weights[:n]))
+    average = _trunc(res * expected)
     return {
         "contributor_stats": contrib,
         "contributor_non_crit": {c: contrib[c]["non_crit"] for c in contributors},
         "contributor_crit_damage": {c: contrib[c]["crit_damage"] for c in contributors},
         "contributor_average_damage": {c: contrib[c]["average_damage"] for c in contributors},
         "expected_damage": average,
-        "effective_expected_damage": effective,
-        "quill_damage": quill_damage,
+        "quill_damage": quill_eff,
         "non_crit": non_crit,
         "crit_damage": crit_damage,
         "average_damage": average,
-        "effective_average_damage": effective,
+        # Effective multiplier audit columns (they rebuild the row; Def is unused).
+        "base_damage": base_eff,
+        "bonus_mult": bonus_eff,
+        "elevation_mult": elev_eff,
+        "crit_mult_average": crit_eff,
+        "def_mult": None,
+        "res_mult": res,
     }

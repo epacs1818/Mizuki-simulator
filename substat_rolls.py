@@ -1,48 +1,38 @@
-"""True substat roll values and the "hidden decimal" resolver.
+"""Substat roll snapping: displayed value -> the game's exact roll value.
 
-The game DISPLAYS substats rounded (one decimal for % stats, whole numbers for
-EM and the flat stats) but every roll is an exact 2-decimal value from a fixed
-per-stat table. A piece showing "13.2% Crit Rate" therefore really holds some
-combination of 2.72 / 3.11 / 3.50 / 3.89 rolls (one of each sums to 13.22, which
-the game displays as 13.2).
+Every substat roll is 70%, 80%, 90% or 100% of the stat's max roll, and a
+5-star piece holds 1..6 rolls of a stat, so a piece's total for one stat is
+always a 10% step from 70% to 600% -- except 110% / 120% / 130%, which no
+number of rolls can produce.
 
-`snap_substat()` recovers the real value behind a displayed number:
-
-  * the display interval is the rounding band of the typed value,
-  * every multiset of 1..MAX_ROLLS_PER_SUBSTAT rolls whose sum falls inside that
-    band is a candidate,
-  * when several candidates exist the one closest to the displayed number wins
-    (ties go to the combination with fewer rolls),
-  * a value no roll combination can produce is returned untouched.
-
-Stats without a roll table (mains, Crit Value, element bonuses, ...) come back
-unchanged, so calling it is always safe.
+`snap_substat()` turns the value the user sees into that exact grid value: it
+divides by the stat's max roll to get the percentage, takes the nearest
+reachable percentage, and multiplies back. Values that do not land on the grid
+(custom inputs outside the game's rules) are returned untouched.
 """
 
-from functools import lru_cache
-from itertools import combinations_with_replacement
+from decimal import Decimal, ROUND_HALF_UP
 
-# 5-star substat roll values per tier: 70% / 80% / 90% / 100%.
-ROLL_VALUES_5STAR = {
-    "hp_percent":  (4.08, 4.66, 5.25, 5.83),
-    "atk_percent": (4.08, 4.66, 5.25, 5.83),
-    "def_percent": (5.10, 5.83, 6.56, 7.29),
-    "em":          (16.32, 18.65, 20.98, 23.31),
-    "er":          (4.53, 5.18, 5.83, 6.48),
-    "crit_rate":   (2.72, 3.11, 3.50, 3.89),
-    "crit_dmg":    (5.44, 6.22, 6.99, 7.77),
-    "hp_flat":     (209.13, 239.00, 268.88, 298.75),
-    "atk_flat":    (13.62, 15.56, 17.51, 19.45),
-    "def_flat":    (16.20, 18.52, 20.83, 23.15),
+
+# The 100% roll value of every 5-star substat.
+MAX_ROLL_VALUES = {
+    "hp_percent": 5.83,
+    "atk_percent": 5.83,
+    "def_percent": 7.29,
+    "em": 23.31,
+    "er": 6.48,
+    "crit_rate": 3.89,
+    "crit_dmg": 7.77,
+    "hp_flat": 298.75,
+    "atk_flat": 19.45,
+    "def_flat": 23.15,
 }
 
-# A substat starts with its +0 roll and can absorb all 5 upgrades of a +20
-# 5-star piece, so at most 6 rolls of one stat can sit on a single piece.
-MAX_ROLLS_PER_SUBSTAT = 6
+# 1 roll: 70-100% (4 values), 2 rolls: 140-200% (7), 3-6 rolls: 210-600% (40).
+ROLL_PERCENTS = tuple(p for p in range(70, 601, 10) if p not in (110, 120, 130))
 
-# How the GAME DISPLAYS each substat: % stats show one decimal, EM and the
-# flat stats show whole numbers. A real roll sum counts as "the same value"
-# as the user's input when both are displayed identically.
+# How the game DISPLAYS each stat: % stats show one decimal, EM and the flat
+# stats show whole numbers.
 _DISPLAY_DECIMALS = {
     "hp_percent": 1, "atk_percent": 1, "def_percent": 1,
     "er": 1, "crit_rate": 1, "crit_dmg": 1,
@@ -50,47 +40,37 @@ _DISPLAY_DECIMALS = {
 }
 
 
-@lru_cache(maxsize=None)
-def _roll_totals(stat_key):
-    """{exact total: fewest rolls that reach it} for one stat (cached).
+def snap_substat(stat_key, value):
+    """Displayed substat -> (snapped value, roll percent or None).
 
-    Every total a 5-star piece can actually hold, so a lookup never has to
-    re-enumerate combinations. Cheap: at most 126 multisets per stat.
-    """
-    totals = {}
-    for count in range(1, MAX_ROLLS_PER_SUBSTAT + 1):
-        for combo in combinations_with_replacement(ROLL_VALUES_5STAR[stat_key], count):
-            total = round(sum(combo), 2)
-            if total not in totals or count < totals[total]:
-                totals[total] = count
-    return totals
-
-
-def snap_substat(stat_key, displayed_value, max_rolls: int = MAX_ROLLS_PER_SUBSTAT):
-    """Displayed value -> (true value, roll count).
-
-    "True value" is the exact 2-decimal total of the roll combination the game
-    would display as `displayed_value`. Returns (displayed_value, 0) when the
-    stat has no roll table or no combination lands in the display band, so an
-    unrecognised number is passed through instead of being invented.
+    The snapped value is the exact total of the rolls the game would display
+    as `value`; `None` means the nearest roll total is more than half of the
+    last displayed digit away (or the stat has no roll table), in which case
+    `value` is returned unchanged so custom numbers keep working.
     """
     try:
-        displayed = float(displayed_value)
+        displayed = float(value)
     except (TypeError, ValueError):
-        return displayed_value, 0
-    if stat_key not in ROLL_VALUES_5STAR or not displayed > 0.0:
-        return displayed, 0
+        return value, None
+    max_roll = MAX_ROLL_VALUES.get(stat_key)
+    if max_roll is None or displayed <= 0.0:
+        return value, None
 
-    # The game rounds to N decimals, so anything within half a display step is
-    # shown as the typed number.
-    half_step = 0.5 * 10.0 ** -_DISPLAY_DECIMALS.get(stat_key, 1)
-    candidates = [
-        (total, count)
-        for total, count in _roll_totals(stat_key).items()
-        if count <= max_rolls and abs(total - displayed) <= half_step + 1e-9
-    ]
-    if not candidates:
-        return displayed, 0
-    total, count = min(candidates, key=lambda candidate: (abs(candidate[0] - displayed),
-                                                         candidate[1]))
-    return total, count
+    # Nearest reachable percentage; a tie goes up, like the game's rounding.
+    # A value just under 70% (or over 600%) is fine as long as it rounds into
+    # the grid: 16 flat DEF is 69.1%, which is the 70% roll (16.21).
+    percent = displayed / max_roll * 100.0
+    nearest = min(ROLL_PERCENTS, key=lambda p: (abs(p - percent), -p))
+    # Decimal keeps 0.7 * 23.15 == 16.205 exact, so it rounds to 16.21 where
+    # binary floats would give 16.20.
+    snapped = Decimal(nearest) * Decimal(str(max_roll)) / 100
+    snapped = float(snapped.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+    # Reject a snap the user could not have read off the piece screen. The
+    # tolerance is half of the last displayed digit, so 16 matches the flat DEF
+    # 70% roll (16.205) while 15 does not, and 5.2 still matches 5.247 (the
+    # game shows 5.2, but re-rounding the stored 5.25 would give 5.3).
+    decimals = _DISPLAY_DECIMALS.get(stat_key, 1)
+    if abs(displayed - snapped) > 0.5 * 10.0 ** -decimals + 1e-9:
+        return value, None
+    return snapped, nearest

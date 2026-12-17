@@ -201,7 +201,7 @@ def slot_stats_from_pieces(char_name, pieces, standard_mode="Manual",
     identical to one typed in by hand.
 
     `snap_rolls` (Manual builds, 5-star pieces only) replaces every displayed
-    substat with the true 2-decimal roll total the game shows as that number
+    substat with the exact roll value the game shows as that number
     (`substat_rolls.snap_substat`).
     """
     if standard_mode == "100% RV (Crit Value)":
@@ -239,9 +239,7 @@ def slot_stats_from_pieces(char_name, pieces, standard_mode="Manual",
             # total behind the displayed number. 4-star pieces use their own
             # roll table (not modelled here), so they are left alone.
             if snap_rolls and piece_rarity != "4★" and sub_key != "crit_value":
-                snapped, rolls = snap_substat(sub_key, numeric_val)
-                if rolls and abs(snapped - numeric_val) > 1e-9:
-                    numeric_val = snapped
+                numeric_val, _ = snap_substat(sub_key, numeric_val)
             if is_percent:
                 numeric_val = numeric_val / 100.0
             subs_total[sub_key] = subs_total.get(sub_key, 0.0) + numeric_val
@@ -644,10 +642,14 @@ def collect_slot(state, slot_num) -> dict:
             for sub_idx in range(1, 5):
                 sub_type = state.get(f"sub_type_{piece}_{slot_num}_{sub_idx}", "None")
                 if stat_name_is_valid(sub_type):
-                    substats.append({
-                        "stat": sub_type,
-                        "value": str(state.get(f"sub_val_{piece}_{slot_num}_{sub_idx}", "") or ""),
-                    })
+                    value = str(state.get(f"sub_val_{piece}_{slot_num}_{sub_idx}", "") or "")
+                    key = STAT_KEY_MAP.get(sub_type)
+                    if key and rarity != "4★":
+                        # Store the game's exact roll value, not the rounded input.
+                        snapped = snap_substat(key, value)[0]
+                        if isinstance(snapped, float):
+                            value = f"{snapped:g}"
+                    substats.append({"stat": sub_type, "value": value})
         pieces[piece] = {"main_stat": main_stat, "rarity": rarity, "substats": substats}
 
     return {

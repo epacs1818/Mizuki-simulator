@@ -14,10 +14,13 @@ the exact header it gets in the Simulation Results table.
   (New Tsaritsa set). It applies to standard and stellar damage of that element;
   the timeline no longer gates these buffs per hit.
 - Stellar reaction shares use each contributor's full final stats: EM, stellar_bonus,
-  jubilee, elevation, RES, CR/CD, stellar crit and the reaction element's crit.
-  The effective column ignores RES; reaction multiplier audit columns stay null.
-- Quills: the Mizuki C1 5.5xEM quill is shown in `Quills` (Faruzan/VBTD too); reactions
-  add it once after the contributor shares, with the owner's elevation.
+  jubilee, elevation, CR/CD, stellar crit and the reaction element's crit. Enemy RES
+  (Anemo for swirl, Cryo for vortex, shreds included) is applied ONCE to the combined
+  shares. Reactions audit EFFECTIVE Base/Bonus/Elev/Crit multipliers that rebuild the
+  row: ((Base*Bonus)+Quill)*Elev*Crit*Res == Average.
+- Quills: the Mizuki C1 5.5xEM quill is shown in `Quills` (Faruzan/VBTD too). For
+  reactions the flat quill is added inside every share's (base x bonus), so it takes
+  that share's elevation/crit and is weighted; the column shows quill x sum(weights).
 - Removed columns: Mizuki C1 Debuff, Odette C2 Shred (inside Shadow), Anastasya A4
   Jubilee, Anastasya Triumph. Every registry entry now has header help text.
 - Odette Marvelous: full at cast, decays from her FIRST swap-out; re-entry and later
@@ -45,6 +48,7 @@ the exact header it gets in the Simulation Results table.
 | Target: User | the holder (member equipping the weapon / artifact set) |
 | Target: Self | the caster of the buff (e.g. Odette) |
 | Target: Others | everyone except the caster / holder |
+| Target: Enemy | a debuff applied to the enemy (e.g. RES shred), never to a party member |
 | Target: named | one specific character |
 | Inclusive | the hit that starts the window ALSO benefits from it |
 | Pre-arm read | default rule: the window is read before the current hit arms it, so the proccing hit does NOT benefit |
@@ -83,7 +87,7 @@ have no buff entry: **quills** (flat damage added before the multipliers, keys
 | VBTD 2 EM share | Party | while DDS | while DDS | +10% of her FLAT EM | dreamdrifter_state | Mizuki DDS | Name implies VBTD only, but the gate is DDS (up from the cast). |
 | A4 | Mizuki | a Cryo hit lands while DDS is up | 4s, refreshed | +100 flat EM | mizuki_a4_state | Mizuki A4 | No gauge requirement: any Cryo hit refreshes it. |
 | C1 trigger state | (proc enabler) | any Mizuki skill hit during DDS, at most once per 3.5s | 3s | no stat; a Stellar Swirl consumes it -> C1 mini nuke (400% EM) + 5.5 x EM swirl quill | c1_debuff_state | (not a table column) | The C1 5.5xEM quill is shown in Quills; the mini nuke is a separate hit. |
-| C2 shred (C2+) | Party | while DDS | while DDS | -20% Pyro/Hydro/Electro/Cryo/Anemo RES | dreamdrifter_state | Mizuki DDS | Code includes Anemo shred; the design note says PHEC only. |
+| C2 shred (C2+) | Enemy | while DDS | while DDS | -20% Pyro/Hydro/Electro/Cryo/Anemo RES | dreamdrifter_state | Mizuki DDS | Code includes Anemo shred; the design note says PHEC only. |
 | C2 elemental bonus (C2+) | Party | while DDS | while DDS | +0.04% of her FLAT EM to Pyro, Hydro, Electro and Cryo DMG bonus | dreamdrifter_state | Mizuki DDS | Four separate descriptors, one per element. |
 | C6 stellar crit (C6) | Party | while DDS | while DDS | +10% Stellar Crit Rate, +20% Stellar Crit DMG | dreamdrifter_state | Mizuki DDS | Data-driven: "Mizuki C6 Stellar Crit" in buffs.py, min_constellation 6. |
 | C6 EM crit (C6) | Mizuki | always; FLAT EM above 500 | always | +0.04% CR and +0.16% CD per EM above 500 (caps +20% / +80%) | always_on | (not a table column) | Recomputed per event because the EM basis moves. |
@@ -108,7 +112,7 @@ have no buff entry: **quills** (flat damage added before the multipliers, keys
 | Shadow on field | Party (gate) | CAST of Skill Cast or Odette Burst (recast excluded) | 20s, inclusive | state only: gates Marvelous, C2 and C6 | odette_shadow_state | Odette Shadow | The first hit of the cast is included. |
 | Marvelous Splendor (A1) | Party | while the shadow is up: on-field = full pool; off-field transfers 1 stack/s (2/s at C1) to the party; C6 keeps her own full pool and the party ramps at the C1 rate | shadow window | +15% stellar_bonus per stack; pool 4 (C1+: 6) | marvelous_stacks | Odette Marvelous | Column shows Odette's own count on her rows and the party count on other rows. |
 | C2 ATK per stack (C2+) | Party | while the shadow is up | shadow window | +7% ATK per Marvelous stack | marvelous_stacks | (not a separate column) | Uses the same stack flag; the column only displays the count. |
-| C2 shred (C2+) | Party | while the shadow is up | shadow window | -20% Cryo RES, -20% Anemo RES | odette_shadow_state | (no own column) | The C2 shred is part of the Shadow bundle; no separate column. |
+| C2 shred (C2+) | Enemy | while the shadow is up | shadow window | -20% Cryo RES, -20% Anemo RES | odette_shadow_state | (no own column) | The C2 shred is part of the Shadow bundle; no separate column. |
 | C6 elevation (C6) | Others + Self | while the shadow is up | shadow window | +25% elevation for the OTHERS, +45% for Odette | odette_shadow_state | Odette Shadow | buffs.py comment says "0.25 party + 0.20 personal"; code applies 0.45 self / 0.25 others. |
 | Snow Swan's Dream (SSD) | Odette | Odette Burst CAST | 20s | stellar_bonus = burst talent value (0.620 at B13) | odette_ssd_state | Odette SSD | The burst first hit is included. |
 | SSD shared (C4+) | Others | while SSD is up | 20s | +50% of the SSD value (0.310 at B13) | odette_ssd_state | Odette SSD | Same flag/column as the self part. |
@@ -122,7 +126,7 @@ have no buff entry: **quills** (flat damage added before the multipliers, keys
 | Effect | Target | Trigger / condition | Window | Value | Flag key | Table column | Notes |
 |---|---|---|---|---|---|---|---|
 | C6 buff | Party | her Burst CAST | 22s | +40% Anemo Crit DMG (anemo_crit_dmg) + talent Anemo DMG bonus | faruzan_buff_state | Faruzan C6 Buff | Applies to Anemo hits only; the burst first hit is included. |
-| C6 shred | Party | burst cast hit (opens 22s); Pressurized Collapse refreshes to at least +4s without shortening a 22s window | 22s / max(existing, +4s) | -30% Anemo RES | faruzan_debuff_state | Faruzan C6 Anemo Shred | The "bigger number wins" rule means the burst window is never shortened. |
+| C6 shred | Enemy | burst cast hit (opens 22s); Pressurized Collapse refreshes to at least +4s without shortening a 22s window | 22s / max(existing, +4s) | -30% Anemo RES | faruzan_debuff_state | Faruzan C6 Anemo Shred | The "bigger number wins" rule means the burst window is never shortened. |
 | Quill (non-stat) | active hitters | while the buff window is up, an ANEMO STANDARD hit from the ACTIVE character | per hit, while the window is up | +32% of Faruzan's BASE ATK added to the hit | quill_damage | (not a table column) | Added before multipliers; off-field hits do not get it. |
 | Pressurized Collapse | proc | burst cast hit, or ANY hit while the buff window is up | +0.720, 3.0s CD from the trigger | skill-talent MV | (triggered) | (hit row only) | The 3.0s CD is charged at the trigger, not at the collapse. |
 
@@ -319,12 +323,12 @@ No-flag effects (`always_on`): Odette A4, Odette jubilee, Aether A4, Aether jubi
 6. **Target scopes.** Party / Active / User / Self / Others / named character. `Active` is `active_character` at that instant; `User` is the weapon / set holder.
 7. **Caster sentinels.** `user`, `hotf_holder`, and `holder:<Weapon or Set Name>` resolve to a party member; an unequipped weapon resolves to None and every target check then fails (no phantom buffs).
 8. **Refinement.** Every list is indexed R1-R5; an unparseable refinement falls back to R1.
-9. **Non-stat deliveries.** Quills add flat damage before the multipliers; `stellar_mv_mult` scales a motion value; RES shreds modify the RES multiplier. None of these appear as a stat in the table.
+9. **Non-stat deliveries.** Quills add flat damage before the multipliers; `stellar_mv_mult` scales a motion value; enemy RES shreds modify the RES multiplier. None of these appear as a stat in the table.
 10. **Crit model.** Normal builds use `1 + CR*CD` (average) and `1 + CD` (crit). 100% RV / KQM builds use one Crit Value `CV = 2*CR + CD` and the piecewise `1 + CV^2/8` / `CV - 1` multiplier.
 11. **Missing flag = OFF.** An event without a key is treated as OFF/0; only `always_on` resolves unconditionally.
 12. **Element crit.** `anemo_crit_dmg` / `cryo_crit_rate` are real stat keys: they apply to standard and stellar damage of that element, so the timeline does not gate the buff per hit.
-13. **Reaction shares.** Stellar reactions use each contributor's full final stats (EM, stellar bonus, jubilee, elevation, RES, CR/CD, stellar crit, reaction-element crit). The effective column ignores RES; the reaction multiplier audit columns stay null.
-14. **Quills.** Standard damage keeps the bonus multiplier on quills. Stellar and reaction damage add quills without it; the C1 quill is added once post-share with Mizuki's elevation/crit and is shown in `Quills`.
+13. **Reaction shares.** Stellar reactions use each contributor's full final stats (EM, stellar bonus, jubilee, elevation, CR/CD, stellar crit, reaction-element crit). Enemy RES (Anemo for swirl, Cryo for vortex, shreds included) is applied ONCE to the combined shares. The multiplier columns show effective single-row values that rebuild the row: Base and Bonus carry the no-crit elevation correction, Elev is the share-weighted average, Quill is quill x sum(weights), and Crit is expected / no-crit damage.
+14. **Quills.** Standard damage keeps the bonus multiplier on quills. Stellar damage adds quills without it. For reactions the flat quill is added inside every share's (base x bonus) before its elevation/crit and is weighted like the share; `Quills` shows quill x sum(weights).
 15. **Once-per-cast checks.** `hit_offset == 0` identifies the first hit of a cast; triggered hits carry `hit_offset = their own trigger delay`, so they never look like a cast start.
 16. **Trial-strip buff lanes.** The trial strip draws an uptime lane per buff that (a) opts in with a `strip` label in `buff_registry` and (b) passes the same `visible_buffs()` gate as the audit table. The current six are Widsith, VV, Gilded, Instructor, HotF and Cryo Resonance. Bars are the sampled runs of the flag the engine writes on every event, so a bar ends at the last event that saw the buff up rather than at the theoretical expiry; the rotation and field-sequence strips draw none.
 
@@ -338,7 +342,7 @@ resolved by the 2026-11 revision.
 2. **VV is Cryo-only.** The column says `VV Elemental Shred`, but `buffs.py` only defines `cryo_shred: 0.40`. Anemo/Pyro/Hydro/Electro are not shredded.
 3. **Sucrose C6 window edge.** The timeline comment says the window is `[cast, cast + 5.729]`, but the flag is read pre-arm, so the cast hit itself is excluded. One of the two should change.
 4. **VBTD naming vs DDS gate.** `Mizuki Skill` and `Mizuki VBTD EM Share` are gated by `dreamdrifter_state`, so they apply from the cast hit for the whole DDS, not only after a VBTD proc.
-5. **Mizuki C2 includes Anemo.** The design note/backlog describes PHEC, but `Mizuki C2` also carries `anemo_shred: 0.20`.
+5. **Mizuki C2 includes Anemo.** The design note/backlog describes PHEC, but `Mizuki C2 Shred` also carries `anemo_shred: 0.20`.
 6. **Mizuki C6 stellar crit (resolved).** Now `Mizuki C6 Stellar Crit` in `buffs.py` + a `dreamdrifter_state` descriptor with `min_constellation: 6`.
 7. **Exaiphanes data gaps.** The ATK list `[0.16, 0.20, 0.24, 0.32, 0.40]` skips 0.28 between R3 and R4, and the permanent Crit DMG list is `[0.0, 0.42, 0.42, 0.42, 0.42]` (0% at R1, 42% at R2-R5). Both look like data typos.
 8. **CRIT key alias.** Exaiphanes uses `crit_damage` while other weapons use `crit_dmg`; `build_initial_stats` special-cases it, but new code reading only `crit_dmg` would silently drop it.
