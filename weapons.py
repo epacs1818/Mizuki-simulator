@@ -18,7 +18,7 @@ WEAPON_STATS = {
     # folds int/float values, so it can never leak into a snapshot.
     "Sacrificial Fragments": {
         "base_atk": 454.0,
-        "em": 221.0,
+        "em": 220.5,
         "skill_cd_reset": {"icd": [30.0, 26.0, 22.0, 19.0, 16.0],
                            "label": "Sac Frag proc"},
     },
