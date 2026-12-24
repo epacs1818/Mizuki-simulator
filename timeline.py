@@ -23,6 +23,7 @@ from abilities import (
     update_ability_talent_level,
     configure_field_sequence_talents,
     get_ability_motion_value,
+    QUILL_REGISTRY,
 )
 from damage_calc import calculate_damage, DEFAULT_ENEMY_STATS
 from stats_calc import (
@@ -996,9 +997,6 @@ class RotationTimeline:
                     if mizuki_dreamdrifter_active and mizuki_nuke_armed and t > mizuki_nuke_armed_time:
                         vbtd_quill_active = True
                         fire_vbtd_nuke = True
-                        mizuki_em = self.char_initial_stats_map.get("Mizuki", {}).get("em", 0.0)
-                        # Nuke base scales on Mizuki's EFFECTIVE DDS EM (initial * VBTD2 self-share).
-                        event["quill_damage"] = mizuki_em * 10.0 * 1.10
                         mizuki_nuke_armed = False
 
                 # Inject Auditable States into Event Dict for UI / Console Table
@@ -1067,13 +1065,14 @@ class RotationTimeline:
                 #    hit by a buffed character (base = character+weapon, ignores atk% /
                 #    flat). Anyone counts, on or off field, herself included. A quill
                 #    is spent at most once per pulse and 0.8s apart.
+                faruzan_quill_active = False
                 if (e_type == "HIT" and faruzan_buff_active and element == "Anemo"
                         and cat == ActionCategory.STANDARD_DMG
                         and faruzan_quills > 0
                         and t >= faruzan_quill_cd_expires):
                     faruzan_quills = 0
                     faruzan_quill_cd_expires = t + FARUZAN_QUILL_CD
-                    event["quill_damage"] = event.get("quill_damage", 0.0) + 0.32 * faruzan_base_atk
+                    faruzan_quill_active = True
 
                 # Buff stat effects (crit_dmg / anemo_bonus) apply only to ANEMO hits,
                 # so the buff state is shown as ON for Anemo-element events only.
@@ -1082,9 +1081,11 @@ class RotationTimeline:
                 # (the buff only reaches the ACTIVE character).
                 event["faruzan_buff_window"] = "ON" if faruzan_buff_active else "OFF"
                 event["faruzan_debuff_state"] = "ON" if faruzan_debuff_active else "OFF"
+                event["faruzan_quill_state"] = "ON" if faruzan_quill_active else "OFF"
             else:
                 event["faruzan_buff_state"] = "OFF"
                 event["faruzan_debuff_state"] = "OFF"
+                event["faruzan_quill_state"] = "OFF"
 
             # 4. Elemental Aura & Reaction Processing
             reaction = None
@@ -1150,6 +1151,7 @@ class RotationTimeline:
                         "mizuki_c2_state": event.get("mizuki_c2_state", "OFF"),
                         "vbtd_state": event.get("vbtd_state", "OFF"),
                         "c1_debuff_state": event.get("c1_debuff_state", "OFF"),
+                        "mizuki_c1_quill_state": "ON" if current_c1_active else "OFF",
                         "faruzan_buff_state": event.get("faruzan_buff_state", "OFF"),
                         "faruzan_buff_window": event.get("faruzan_buff_window", "OFF"),
                         "faruzan_debuff_state": event.get("faruzan_debuff_state", "OFF"),
@@ -2029,10 +2031,29 @@ class RotationTimeline:
                     contributor_names = list(dict.fromkeys(
                         ([ac] if ac else []) + [c for c in cl if c]))
 
+                _STATIC_QUILL_STATS = {"base_atk", "base_hp", "base_def"}
+                _QUILL_STAT_KEYS = {
+                    "base_atk": ("base_atk",),
+                    "base_hp": ("base_hp",),
+                    "base_def": ("base_def",),
+                    "total_em": ("EM", "em"),
+                    "total_hp": ("HP", "hp"),
+                    "total_atk": ("ATK", "atk"),
+                    "total_def": ("DEF", "def"),
+                    "em": ("EM", "em"),
+                    "hp": ("HP", "hp"),
+                    "atk": ("ATK", "atk"),
+                    "def": ("DEF", "def"),
+                }
+
+                active_quills = [q for q in QUILL_REGISTRY if event.get(q.flag) == "ON"]
                 stats_names = list(contributor_names)
-                if event.get("c1_quill") and "Mizuki" in self.party:
-                    if "Mizuki" not in stats_names:
-                        stats_names.append("Mizuki")
+                for q in active_quills:
+                    if (q.stat not in _STATIC_QUILL_STATS
+                            and q.source_character != char
+                            and q.source_character in self.party
+                            and q.source_character not in stats_names):
+                        stats_names.append(q.source_character)
 
                 for cname in stats_names:
                     if cname not in party_stats_dict:
@@ -2054,6 +2075,25 @@ class RotationTimeline:
                     )
                     party_stats_dict[cname] = self._with_engine_flags(
                         compute_final_stats(c_snap), c_data)
+
+                quill_total = float(event.get("quill_damage", 0.0) or 0.0)
+                for q in active_quills:
+                    if q.source_character not in self.party:
+                        continue
+                    if q.stat in _STATIC_QUILL_STATS:
+                        src_stats = self.char_initial_stats_map.get(q.source_character, {})
+                    else:
+                        src_stats = party_stats_dict.get(q.source_character, {})
+                    stat_val = 0.0
+                    for k in _QUILL_STAT_KEYS.get(q.stat, (q.stat,)):
+                        if k in src_stats:
+                            stat_val = float(src_stats[k] or 0.0)
+                            break
+                    q_val = stat_val * q.ratio
+                    if q.cap is not None:
+                        q_val = min(q_val, q.cap)
+                    quill_total += q_val
+                event["quill_damage"] = quill_total
 
                 # Enemy RES shred is a DEBUFF on the enemy, resolved once for this
                 # hit event. Every damage path and every reaction contributor then

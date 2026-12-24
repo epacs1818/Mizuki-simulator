@@ -4,7 +4,7 @@ from typing import Dict, Tuple, Optional, Union
 from models import AttackType
 from models import ActionCategory
 from models import StatRef
-from models import Hit, Ability, FieldSequence
+from models import Hit, Ability, FieldSequence, Quill
 from skill_scalings import CHARACTER_SKILLS
 
 
@@ -360,6 +360,14 @@ faruzan_pressurized_collapse = Ability(
     ]
 )
 
+faruzan_a4_quill = Quill(
+    name="Faruzan A4 Quill",
+    source_character="Faruzan",
+    stat="base_atk",
+    ratio=0.32,
+    flag="faruzan_quill_state"
+)
+
 # --- Mizuki ---
 
 mizuki_n1 = Ability(
@@ -476,6 +484,22 @@ mizuki_burst = Ability(
         Hit("Shock 7",  10.800, element="Anemo", elemental_app="1U", category=ActionCategory.STANDARD_DMG, stat_ref=StatRef.ATK, motion_value=get_ability_motion_value("Mizuki", "Burst", "Munen Shockwave DMG", 10), attack_type=AttackType.BURST, scaling_key=("Mizuki", "Burst", "Munen Shockwave DMG")),
         Hit("Shock 8",  12.300, element="Anemo",                     category=ActionCategory.STANDARD_DMG, stat_ref=StatRef.ATK, motion_value=get_ability_motion_value("Mizuki", "Burst", "Munen Shockwave DMG", 10), attack_type=AttackType.BURST, scaling_key=("Mizuki", "Burst", "Munen Shockwave DMG")),
     ]
+)
+
+mizuki_vbtd_quill = Quill(
+    name="Mizuki VBTD Quill",
+    source_character="Mizuki",
+    stat="total_em",
+    ratio=10.0,
+    flag="vbtd_state"
+)
+
+mizuki_c1_quill = Quill(
+    name="Mizuki C1 Quill",
+    source_character="Mizuki",
+    stat="total_em",
+    ratio=5.5,
+    flag="mizuki_c1_quill_state"
 )
 
 # TRIGGERED HIT TEMPLATES (not castable, so they are bare Hits and never enter
@@ -763,6 +787,14 @@ def _collect_ability_registry():
 
 
 ABILITY_REGISTRY = _collect_ability_registry()
+
+
+def _collect_quill_registry():
+    """List of every module-level Quill definition."""
+    return [value for value in list(globals().values()) if isinstance(value, Quill)]
+
+
+QUILL_REGISTRY = _collect_quill_registry()
 
 # Abilities the timeline injects on its own (conditional procs). They stay in
 # ABILITY_REGISTRY for completeness, but must never be insertable by hand or they

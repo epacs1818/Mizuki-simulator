@@ -81,6 +81,15 @@ class Ability:
         return (self.character, self.cooldown_family or self.name)
 
 
+@dataclass
+class Quill:
+    name: str                   # Name of the quill. "Mizuki VBTD Quill", "Mizuki C1 Quill", "Faruzan A4 Quill", etc.
+    source_character: str       # Owner of the quill (and not the hit, although they can be the same character).
+    stat: str = "total_em"      # base_atk, total_atk, preshare_em, total_em, total_hp, etc.
+    ratio: float = 10.0         # Amplification of the stat for calculating the quill's base damage.
+    flag: str = "vbtd_state"    # The flag that calls the quill, whenever it's on.
+    cap: float = None           # Optional cap for some quills.
+    
 # Float tolerance for "the charge is up at exactly this time" checks, matching the
 # window tolerance the timeline uses (timeline._WINDOW_EPS).
 _CHARGE_EPS = 1e-9

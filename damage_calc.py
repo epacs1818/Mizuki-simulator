@@ -410,15 +410,10 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
     res = _res_multiplier(enemy_res, shred)
     n = len(contributors)
 
-    # Quill: a flat amount common to every share (Mizuki's C1 swirl quill is the
-    # only one modelled for reactions). It is added inside (base x bonus), so each
-    # share's elevation and crit apply to it and it is weighted like the share.
-    if getattr(hit, "c1_quill", False):
-        mizuki_info = party_dict.get("Mizuki", {})
-        quill_flat = 5.5 * float(
-            mizuki_info.get("EM", mizuki_info.get("em", 0.0)) or 0.0)
-    else:
-        quill_flat = float(quill_damage or 0.0)
+    # Quill: a flat amount common to every share, resolved in timeline Pass 2
+    # from QUILL_REGISTRY. It is added inside (base x bonus), so each share's
+    # elevation and crit apply to it and it is weighted like the share.
+    quill_flat = float(quill_damage or 0.0)
     # A quill is base damage too: whole numbers only.
     quill_flat = _trunc(quill_flat)
 
