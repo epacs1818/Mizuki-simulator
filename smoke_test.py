@@ -2421,13 +2421,13 @@ def _run_anastasya_check() -> dict:
         out["acc_offenders"] = -1
         out["acc_variants_exclusive"] = False
 
-    # ---- 3. A4: reaction-only jubilee exists with her, absent without her ----
+    # ---- 3. A4: Stellar Swirl mult exists with her, absent without her ----
     swirl_ev = next((e for e in hits if e.get("hit_name") == "Stellar_Swirl_Hit"), None)
     out["swirl_found"] = swirl_ev is not None
     if swirl_ev is not None:
         owner = swirl_ev.get("character")
         fs = _buffed_stats(timeline, swirl_ev, owner)
-        out["reaction_jubilee"] = round(fs.get("reaction_jubilee_mult", 0.0), 4)
+        out["anastasya_a4_ssw_mult"] = round(fs.get("anastasya_stellar_swirl_mult", 0.0), 4)
         # Stellar (non-reaction) damage must NOT see the A4 multiplier: a plain
         # stellar hit's bonus_mult stays (1+jubilee)*(1+em_bonus+stellar_bonus).
         stellar_ev = next((e for e in hits
@@ -2453,7 +2453,7 @@ def _run_anastasya_check() -> dict:
         on = calculate_damage(swirl_ev, fs, timeline.enemy_stats, party_dict=party_dict)
         party_off = {name: {**st} for name, st in party_dict.items()}
         for st in party_off.values():
-            st.pop("reaction_jubilee_mult", None)
+            st.pop("anastasya_stellar_swirl_mult", None)
         off = calculate_damage(swirl_ev, fs, timeline.enemy_stats, party_dict=party_off)
         ratio = (off["average_damage"] / on["average_damage"]) if on["average_damage"] else 0.0
         jub = fs.get("jubilee_mult", 0.0)
@@ -2483,8 +2483,8 @@ def _run_anastasya_check() -> dict:
     out["jubilee_share"] = round(j_yes - j_no, 6)
     out["jubilee_expected"] = round(min(0.00007 * ana_atk, 0.14), 6)
     out["jubilee_off_without_her"] = abs(j_no) <= 1e-12
-    out["reaction_jubilee_without_her"] = round(
-        _buffed_stats(t_no, ev_no, "Mizuki").get("reaction_jubilee_mult", 0.0), 4)
+    out["anastasya_a4_ssw_mult_without_her"] = round(
+        _buffed_stats(t_no, ev_no, "Mizuki").get("anastasya_stellar_swirl_mult", 0.0), 4)
 
     # ---- 5. A4 vortex lifecycle: spawn at Lv2, 3 further swirls to detonate ----
     seq = _vortex_swirl_counts(timeline.global_events)
@@ -5236,14 +5236,14 @@ def run(verbose: bool = True) -> None:
         (ana["acc_offenders"] == 0,
          f"{ana['acc_offenders']} hits kept Accolades past its 20s window"),
         (ana["swirl_found"], "no Stellar Swirl event found in rotation A"),
-        (abs((ana["reaction_jubilee"] or 0.0) - 0.10) <= 1e-9,
-         f"Anastasya A4 reaction jubilee is {ana['reaction_jubilee']}, expected 0.10"),
-        (ana["reaction_jubilee_without_her"] == 0.0,
-         "Anastasya A4 reaction jubilee applied without her in the party"),
+        (abs((ana["anastasya_a4_ssw_mult"] or 0.0) - 0.10) <= 1e-9,
+         f"Anastasya A4 Stellar Swirl mult is {ana['anastasya_a4_ssw_mult']}, expected 0.10"),
+        (ana["anastasya_a4_ssw_mult_without_her"] == 0.0,
+         "Anastasya A4 Stellar Swirl mult applied without her in the party"),
         (ana["stellar_bonus_mult_ok"],
-         "A4 reaction jubilee leaked into plain stellar damage"),
+         "A4 Stellar Swirl mult leaked into plain stellar damage"),
         (ana["reaction_ratio_err"] <= 1e-9,
-         f"A4 reaction jubilee does not scale reaction damage exactly "
+         f"A4 Stellar Swirl mult does not scale reaction damage exactly "
          f"(ratio error {ana['reaction_ratio_err']})"),
         (ana["jubilee_off_without_her"],
          "Anastasya Jubilee passive applied without her in the party"),

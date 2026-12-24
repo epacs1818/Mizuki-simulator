@@ -71,7 +71,7 @@ WEAPON_STATS = {
     },
     "Silver Light": {
         "base_atk": 510.0,
-        "atk_percent": 0.413
+        "atk_percent": 0.41346
     },
     "Exaiphanes Blade": {
         "base_atk": 608.0,

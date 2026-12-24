@@ -176,7 +176,7 @@ CONDITIONAL_CONSTANT_BUFFS = {
     # is a different buff that rides on base damage as well, and the two stack
     # multiplicatively rather than adding up.
     "Anastasya A4":{
-        "reaction_jubilee_mult": 0.10,
+        "anastasya_stellar_swirl_mult": 0.10,
     },
 
     #Diona

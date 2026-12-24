@@ -1,17 +1,6 @@
 import itertools
-import math
 
 import numpy as np
-
-
-def _trunc(value, decimals=0):
-    """Round DOWN to `decimals` places -- the game truncates, it never rounds up.
-
-    The 1e-9 nudge stops float noise from eating a digit the game keeps:
-    1.3 * 10000 is 12999.999999999998, which would otherwise become 1.2999.
-    """
-    factor = 10 ** decimals
-    return math.floor(value * factor + 1e-9) / factor
 
 
 # Attack-type DMG bonuses (artifacts can grant e.g. "burst_bonus"). They are
@@ -113,12 +102,10 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     4. DEF Multiplier
     5. RES Multiplier
     """
-    # 1. Base Damage and Quills (both are whole numbers: the game does not carry
-    #    fractions into the multipliers, and a quill is base damage as well).
+    # 1. Base Damage and Quills
     stat_ref_key = hit.stat_ref.value if hasattr(hit.stat_ref, "value") else str(hit.stat_ref)
     stat_value = final_stats.get(stat_ref_key, final_stats.get("ATK", 0.0))
-    base_damage = _trunc(stat_value * hit.motion_value)
-    quill_damage = _trunc(quill_damage)
+    base_damage = stat_value * hit.motion_value
 
     total_base = base_damage + quill_damage
 
@@ -138,8 +125,7 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     standard_damage_bonus = final_stats.get("standard_damage_bonus", 0.0)
 
     # Bonus multiplier starts at 1.0 (100% base damage) + sum of additive bonuses.
-    # Kept at 4 decimals: that is the value the game multiplies by.
-    bonus_mult = _trunc(1.0 + element_bonus + attack_type_bonus + standard_damage_bonus, 4)
+    bonus_mult = 1.0 + element_bonus + attack_type_bonus + standard_damage_bonus
 
     # 3. Crit Multipliers
     crit_rate = final_stats.get("CR", final_stats.get("crit_rate", 0.05))
@@ -163,8 +149,7 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     enemy_lv = enemy_stats.get("enemy_lv", 100)
     enemy_def = 500 + enemy_lv * 5
     def_dmg_mitigation = enemy_def / (enemy_def + 500 + char_level * 5)
-    # Kept at 4 decimals: that is the value the game multiplies by.
-    def_mult = _trunc(1.0 - def_dmg_mitigation, 4)
+    def_mult = 1.0 - def_dmg_mitigation
 
     # 5. RES Multiplier (shred is a debuff carried on the ENEMY stats)
     elem_lower = hit.element.lower() if hit.element else "physical"
@@ -179,16 +164,16 @@ def calculate_standard_damage(hit, final_stats, enemy_stats, quill_damage=0.0, c
     else:
         res_mult = 1.0 / (1.0 + 4.0 * net_res)
 
-    # 6. Final Standard Damage Calculations (every damage value is a whole number)
+    # 6. Final Standard Damage Calculations
     if final_stats.get("rv_mode"):
         # 100% RV: deterministic (no crit variance) using the Crit Value crit_mult.
-        non_crit = _trunc(total_base * bonus_mult * crit_mult_average * def_mult * res_mult)
+        non_crit = total_base * bonus_mult * crit_mult_average * def_mult * res_mult
         crit_damage = non_crit
         average_damage = non_crit
     else:
-        non_crit = _trunc(total_base * bonus_mult * def_mult * res_mult)
-        crit_damage = _trunc(total_base * bonus_mult * crit_mult_absolute * def_mult * res_mult)
-        average_damage = _trunc(total_base * bonus_mult * crit_mult_average * def_mult * res_mult)
+        non_crit = total_base * bonus_mult * def_mult * res_mult
+        crit_damage = total_base * bonus_mult * crit_mult_absolute * def_mult * res_mult
+        average_damage = total_base * bonus_mult * crit_mult_average * def_mult * res_mult
 
     return {
         "base_damage": base_damage,
@@ -229,17 +214,15 @@ def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
     #      so the audit table shows it on the Base DMG column instead.
     jubilee_mult = final_stats.get("jubilee_mult", final_stats.get("Jubilee Mult", 0.0))
     base_damage *= 1.0 + jubilee_mult
-    # Base damage and quills are whole numbers, as the game carries them.
-    base_damage = _trunc(base_damage)
-    quill_damage = _trunc(quill_damage)
+    ssw_mult = float(final_stats.get("anastasya_stellar_swirl_mult", 0.0))
+    base_damage *= 1.0 + ssw_mult
 
     # 2. Bonus Multiplier (Excludes Quills)
     em = final_stats.get("EM", final_stats.get("em", 0.0))
     em_bonus = (6.0 * em) / (2000.0 + em)
     stellar_bonus = final_stats.get("stellar_bonus", final_stats.get("Stellar Bonus", 0.0))
 
-    # Kept at 4 decimals: that is the value the game multiplies by.
-    bonus_mult = _trunc(1.0 + em_bonus + stellar_bonus, 4)
+    bonus_mult = 1.0 + em_bonus + stellar_bonus
 
     # 3. Elevation Multiplier
     elevation_val = final_stats.get("elevation_mult", final_stats.get("Elevation Mult", 0.0))
@@ -283,17 +266,17 @@ def calculate_stellar_damage(hit, final_stats, enemy_stats, quill_damage=0.0):
     # Final Stellar Damage Calculations (Bonus multiplier does not apply to quills)
     if final_stats.get("rv_mode"):
         # 100% RV: deterministic (no crit variance) using the Crit Value crit_mult.
-        non_crit = _trunc((base_damage * bonus_mult + quill_damage)
-                          * elevation_mult * res_mult * crit_mult_average)
+        non_crit = ((base_damage * bonus_mult + quill_damage)
+                    * elevation_mult * res_mult * crit_mult_average)
         crit_damage = non_crit
         average_damage = non_crit
     else:
-        non_crit = _trunc((base_damage * bonus_mult + quill_damage)
-                          * elevation_mult * res_mult)
-        crit_damage = _trunc((base_damage * bonus_mult + quill_damage)
-                             * elevation_mult * crit_mult_absolute * res_mult)
-        average_damage = _trunc((base_damage * bonus_mult + quill_damage)
-                                * elevation_mult * crit_mult_average * res_mult)
+        non_crit = ((base_damage * bonus_mult + quill_damage)
+                    * elevation_mult * res_mult)
+        crit_damage = ((base_damage * bonus_mult + quill_damage)
+                       * elevation_mult * crit_mult_absolute * res_mult)
+        average_damage = ((base_damage * bonus_mult + quill_damage)
+                          * elevation_mult * crit_mult_average * res_mult)
 
     return {
         "base_damage": base_damage,
@@ -414,8 +397,6 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
     # from QUILL_REGISTRY. It is added inside (base x bonus), so each share's
     # elevation and crit apply to it and it is weighted like the share.
     quill_flat = float(quill_damage or 0.0)
-    # A quill is base damage too: whole numbers only.
-    quill_flat = _trunc(quill_flat)
 
     contrib = {}
     non_crit_values, crit_values = [], []
@@ -428,12 +409,12 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
         em_bonus = (6.0 * em) / (2000.0 + em)
         stellar = float(info.get("stellar_bonus", info.get("Stellar Bonus", 0.0)))
         jub = float(info.get("jubilee_mult", info.get("Jubilee Mult", 0.0)))
-        rjub = float(info.get("reaction_jubilee_mult", 0.0))
-        # Jubilee and Anastasya's A4 reaction multiplier both scale this
+        ssw_mult = float(info.get("anastasya_stellar_swirl_mult", 0.0))
+        # Jubilee and Anastasya's A4 Stellar Swirl multiplier both scale this
         # contributor's BASE DAMAGE, and they stack multiplicatively with each
         # other: a 14% jubilee plus her 10% is 1.14 * 1.10, not 1.24.
-        jub_mult = (1.0 + jub) * (1.0 + rjub)
-        base *= jub_mult
+        base_mult = (1.0 + jub) * (1.0 + ssw_mult)
+        base *= base_mult
         bonus = 1.0 + em_bonus + stellar
         elev = _elevation(info)
         rate, dmg = _crit_stats(info, element)
@@ -449,7 +430,7 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
             cd = nc * (1.0 + dmg)
             avg = nc * (1.0 + rate * dmg)
             eff_rate = rate
-        contrib[name] = {"base_damage": base, "jubilee_mult": jub_mult,
+        contrib[name] = {"base_damage": base, "jubilee_mult": base_mult,
                          "bonus_mult": bonus,
                          "elevation_mult": elev, "res_mult": res,
                          "crit_rate": rate, "crit_dmg": dmg,
@@ -507,7 +488,7 @@ def calculate_stellar_reaction_damage(hit, final_stats, enemy_stats,
     # One RES application on the combined total.
     non_crit = res * e0
     crit_damage = res * float(np.dot(np.sort(cd_arr)[::-1], weights[:n]))
-    average = _trunc(res * expected)
+    average = res * expected
     return {
         "contributor_stats": contrib,
         "contributor_non_crit": {c: contrib[c]["non_crit"] for c in contributors},

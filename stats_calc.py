@@ -418,7 +418,7 @@ FLAG_TO_BUFFS = {
         {"type": "non_constant", "key": "Odette_jubilee",                "target": "Party",  "caster": "Odette", "require_party": True},
         {"type": "non_constant", "key": "Aether A4",                     "target": "Self",   "caster": "Aether"},
         {"type": "non_constant", "key": "Aether_jubilee",                "target": "Party",  "caster": "Aether", "require_party": True},
-        # Anastasya: jubilee passive (party) + A4 reaction-only jubilee (party).
+        # Anastasya: jubilee passive (party) + A4 Stellar Swirl mult (party).
         {"type": "non_constant", "key": "Anastasya_jubilee",             "target": "Party",  "caster": "Anastasya", "require_party": True},
         {"type": "constant",     "key": "Anastasya A4",                  "target": "Party",  "caster": "Anastasya", "require_party": True},
         # C2 Love's elevation half is permanent (no window, no cast): 0.05 party-wide,
